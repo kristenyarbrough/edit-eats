@@ -19,6 +19,7 @@ import java.util.regex.Pattern;
 public class RecipeStructuredDataParser {
 
     private final JsonMapper jsonMapper;
+    private final IngredientParser ingredientParser;
 
     public ImportedRecipe parse(String json) {
 
@@ -200,7 +201,7 @@ public class RecipeStructuredDataParser {
 
             if (ingredient.isTextual()) {
 
-                ingredients.addAll(parseIngredientText(ingredient.asText()));
+                ingredients.addAll(ingredientParser.parseIngredientText(ingredient.asText()));
 
             } else if (ingredient.isObject()
                     && !isIngredientSection(ingredient)) {
@@ -256,7 +257,7 @@ public class RecipeStructuredDataParser {
 
                 } else if (item.isTextual()) {
 
-                    ingredients.addAll(parseIngredientText(item.asText()));
+                    ingredients.addAll(ingredientParser.parseIngredientText(item.asText()));
 
                 } else if (item.isObject()) {
 
@@ -312,122 +313,13 @@ public class RecipeStructuredDataParser {
 
         }
 
-        Unit unit = parseUnit(node.path("unitCode").asText(null));
+        Unit unit = ingredientParser.parseUnit(node.path("unitCode").asText(null));
 
         return ImportedIngredient.builder()
                 .name(name)
                 .quantity(quantity)
                 .unit(unit)
                 .build();
-
-    }
-
-    private List<ImportedIngredient> parseIngredientText(String value) {
-
-        if (value == null || value.isBlank()) {
-
-            return List.of(
-                    ImportedIngredient.builder()
-                            .name(value)
-                            .build()
-            );
-
-        }
-
-        // Quantity + unit + ingredient name
-        Matcher matcher = Pattern.compile(
-                "^\\s*((?:\\d+\\s*)?[½⅓⅔¼¾⅛⅜⅝⅞]|\\d+\\s+\\d+/\\d+|\\d+(?:\\.\\d+)?|\\d+/\\d+)\\s*"
-                            + "(g|kg|ml|l|tsp|teaspoon|teaspoons|tbsp|tablespoon|tablespoons"
-                            + "|cup|cups|oz|ounce|ounces|lb|lbs|pound|pounds"
-                            + "|each|clove|cloves)"
-                            +"\\s+(.+?)\\s*$",
-                Pattern.CASE_INSENSITIVE
-        ).matcher(value);
-
-        if (matcher.matches()) {
-
-            BigDecimal quantity = parseQuantity(matcher.group(1));
-            Unit unit = parseUnit(matcher.group(2));
-            String name = matcher.group(3).trim();
-
-            ImportedIngredient ingredient = ImportedIngredient.builder()
-                    .quantity(quantity)
-                    .unit(unit)
-                    .build();
-
-            // Extract a parenthesised preparation or note.
-            Matcher noteMatcher = Pattern.compile(
-                    "^(.*?)\\s+\\(+(.*?)\\)+\\s*$"
-            ).matcher(name);
-
-            if (noteMatcher.matches()) {
-
-                name = noteMatcher.group(1).trim();
-                ingredient.setPreparation(noteMatcher.group(2).trim());
-
-            }
-
-            return List.of(separatePreparationAndNote(ingredient, name));
-
-        }
-
-        // Quantity + ingredient name, with no unit
-        matcher = Pattern.compile(
-                "^\\s*(\\d+(?:\\.\\d+)?)\\s+(.+?)\\s*$"
-        ).matcher(value);
-
-        if (matcher.matches()) {
-
-            BigDecimal quantity = new BigDecimal(matcher.group(1));
-            String name = matcher.group(2).trim();
-
-            ImportedIngredient ingredient = ImportedIngredient.builder()
-                    .quantity(quantity)
-                    .build();
-
-            return List.of(separatePreparationAndNote(ingredient, name));
-
-        }
-
-        ImportedIngredient ingredient = ImportedIngredient.builder()
-                .build();
-
-        String name = value.trim();
-
-        // Extract a note enclosed in parentheses.
-        Matcher noteMatcher = Pattern.compile(
-                "^(.*?)\\s*\\(([^()]*)\\)\\s*$"
-        ).matcher(name);
-
-        if (noteMatcher.matches()) {
-
-            name = noteMatcher.group(1).trim();
-            ingredient.setNote(noteMatcher.group(2).trim());
-
-        }
-
-        // Split combined ingredients when they share "to serve".
-        Matcher servingMatcher = Pattern.compile(
-                "^(.+?)\\s+and\\s+(.+?)\\s+to serve$",
-                Pattern.CASE_INSENSITIVE
-        ).matcher(name);
-
-        if (servingMatcher.matches()) {
-
-            return List.of(
-                ImportedIngredient.builder()
-                        .name(servingMatcher.group(1).trim())
-                        .note("to serve")
-                        .build(),
-                ImportedIngredient.builder()
-                        .name(servingMatcher.group(2).trim())
-                        .note("to serve")
-                        .build()
-            );
-
-        }
-
-        return List.of(separatePreparationAndNote(ingredient, name));
 
     }
 
@@ -511,120 +403,6 @@ public class RecipeStructuredDataParser {
             );
 
         }
-
-    }
-
-    private BigDecimal parseQuantity(String value) {
-
-        value = value.trim();
-
-        // Handle Unicode fractions, include mixed numbers.
-        Matcher unicodeMatcher = Pattern.compile(
-                "^(\\d+)\\s*([½⅓⅔¼¾⅛⅜⅝⅞])$|^([½⅓⅔¼¾⅛⅜⅝⅞])$"
-        ).matcher(value);
-
-        if (unicodeMatcher.matches()) {
-
-            String wholePart = unicodeMatcher.group(1);
-            String fractionPart = wholePart != null
-                    ? unicodeMatcher.group(2)
-                    : unicodeMatcher.group(3);
-
-            BigDecimal fraction = parseUnicodeFraction(fractionPart);
-
-            return wholePart != null
-                    ? new BigDecimal(wholePart).add(fraction)
-                    : fraction;
-
-        }
-
-        // Handle mixed fractions, such as "1 1/2".
-        if (value.matches("\\d+\\s+\\d+/\\d+")) {
-
-            String[] parts = value.split("\\s+");
-            String[] fractionParts = parts[1].split("/");
-
-            BigDecimal wholeNumber = new BigDecimal(parts[0]);
-
-            BigDecimal fraction = new BigDecimal(fractionParts[0])
-                    .divide(
-                            new BigDecimal(fractionParts[1]),
-                            10,
-                            RoundingMode.HALF_UP
-                    );
-
-            return wholeNumber.add(fraction);
-
-        }
-
-        // Handle simple fractions, such as "1/2".
-        if (value.contains("/")) {
-
-            String[] parts = value.split("/");
-
-            return new BigDecimal(parts[0]).divide(
-                    new BigDecimal(parts[1]),
-                    10,
-                    RoundingMode.HALF_UP
-            );
-
-        }
-
-        // Handle whole numbers and decimals.
-        return new BigDecimal(value);
-
-    }
-
-    private BigDecimal parseUnicodeFraction(String value) {
-
-        return switch (value) {
-
-            case "½" -> new BigDecimal("0.5");
-            case "⅓" -> new BigDecimal("1").divide(
-                    new BigDecimal("3"), 10, RoundingMode.HALF_UP);
-            case "⅔" -> new BigDecimal("2").divide(
-                    new BigDecimal("3"), 10, RoundingMode.HALF_UP);
-            case "¼" -> new BigDecimal("0.25");
-            case "¾" -> new BigDecimal("0.75");
-            case "⅛" -> new BigDecimal("0.125");
-            case "⅜" -> new BigDecimal("0.375");
-            case "⅝" -> new BigDecimal("0.625");
-            case "⅞" -> new BigDecimal("0.875");
-            default -> null;
-
-        };
-
-    }
-
-    private Unit parseUnit(String value) {
-
-        if (value == null || value.isBlank()) {
-
-            return null;
-
-        }
-
-        return switch (value.trim().toLowerCase()) {
-
-            case "g", "gram", "grams", "grm" -> Unit.G;
-            case "kg", "kilogram", "kilograms" -> Unit.KG;
-
-            case "ml", "millilitre", "millilitres", "milliliter", "milliliters" -> Unit.ML;
-            case "l", "litre", "litres", "liter", "liters" -> Unit.L;
-
-            case "tsp", "teaspoon", "teaspoons" -> Unit.TSP;
-            case "tbsp", "tablespoon", "tablespoons" -> Unit.TBSP;
-            case "cup", "cups" -> Unit.CUP;
-
-            case "oz", "ounce", "ounces" -> Unit.OZ;
-            case "lb", "lbs", "pound", "pounds" -> Unit.LB;
-
-            case "each" -> Unit.EACH;
-            case "clove", "cloves" -> Unit.CLOVE;
-
-            default -> null;
-
-        };
 
     }
 
@@ -801,69 +579,5 @@ public class RecipeStructuredDataParser {
         }
 
     }
-
-    private ImportedIngredient separatePreparationAndNote(
-            ImportedIngredient ingredient,
-            String name
-    ) {
-
-        String cleanedName = name.trim();
-
-        Matcher leadingPreparationMatcher = Pattern.compile(
-                "^(beaten)\\s+(.+?)\\s+(to glaze)$",
-                Pattern.CASE_INSENSITIVE
-        ).matcher(cleanedName);
-
-        if (leadingPreparationMatcher.matches()) {
-
-            ingredient.setName(leadingPreparationMatcher.group(2).trim());
-            ingredient.setPreparation(leadingPreparationMatcher.group(1).trim());
-            ingredient.setNote(leadingPreparationMatcher.group(3).trim());
-            return ingredient;
-
-        }
-
-        // Extract an extra usage note, such as "plus more for dusting".
-        Matcher noteMatcher = Pattern.compile(
-                "^(.*?)\\s+(plus more .+)$",
-                Pattern.CASE_INSENSITIVE
-        ).matcher(cleanedName);
-
-        if (noteMatcher.matches()) {
-
-            cleanedName = noteMatcher.group(1).trim();
-            ingredient.setNote(noteMatcher.group(2).trim());
-
-        }
-
-        // Extract a preparation phrase from the remaining ingredient name.
-        Matcher preparationMatcher = Pattern.compile(
-                "^(.*?)\\s+(squeeze|cut into cubes|finely chopped|roughly chopped"
-                        + "|chopped|diced|minced|grated|sliced|crushed"
-                        + "|beaten|softened|melted|peeled|deseeded"
-                        + "|finely sliced|thinly sliced)\\s*$",
-                Pattern.CASE_INSENSITIVE
-        ).matcher(cleanedName);
-
-        if (preparationMatcher.matches()) {
-
-            ingredient.setName(preparationMatcher.group(1).trim());
-            ingredient.setPreparation(preparationMatcher.group(2).trim());
-
-        } else if (cleanedName.toLowerCase().startsWith("squeeze ")) {
-
-            ingredient.setName(cleanedName.substring("squeeze ".length()).trim());
-            ingredient.setPreparation("squeeze");
-
-        } else {
-
-            ingredient.setName(cleanedName);
-
-        }
-
-        return ingredient;
-
-    }
-
 
 }

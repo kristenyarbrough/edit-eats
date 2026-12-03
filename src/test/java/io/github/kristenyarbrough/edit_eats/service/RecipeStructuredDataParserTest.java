@@ -3,15 +3,19 @@ package io.github.kristenyarbrough.edit_eats.service;
 import io.github.kristenyarbrough.edit_eats.domain.Unit;
 import io.github.kristenyarbrough.edit_eats.dto.imported.*;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.math.BigDecimal;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-public class RecipeStructuredDataParserTest {
+class RecipeStructuredDataParserTest {
 
     private final RecipeStructuredDataParser parser =
-            new RecipeStructuredDataParser(new tools.jackson.databind.json.JsonMapper());
+            new RecipeStructuredDataParser(
+                    JsonMapper.builder().build(),
+                    new IngredientParser()
+            );
 
     @Test
     void shouldParseRecipeFromSchemaOrgJsonLd() {

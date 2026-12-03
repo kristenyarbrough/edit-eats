@@ -1,6 +1,5 @@
 package io.github.kristenyarbrough.edit_eats.service;
 
-import io.github.kristenyarbrough.edit_eats.domain.Unit;
 import io.github.kristenyarbrough.edit_eats.dto.imported.*;
 import io.github.kristenyarbrough.edit_eats.dto.response.*;
 import org.jsoup.nodes.Document;
@@ -9,12 +8,8 @@ import org.jsoup.select.Elements;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -24,11 +19,7 @@ public class RecipeImportService {
 
     private final RecipeStructuredDataParser structuredDataParser;
     private final RecipePageFetcher pageFetcher;
-    private static final Pattern ATTACHED_QUANTITY_UNIT_PATTERN = Pattern.compile(
-            "^((?:\\d+(?:\\.\\d+)?\\s*[¼½¾⅐⅑⅒⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]?|[¼½¾⅐⅑⅒⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]+))" +
-                    "(kg|g|ml|l|tsp|ts|tbsp|tbs|tbl|cup|c|oz|lb)s?$",
-            Pattern.CASE_INSENSITIVE
-    );
+    private final IngredientParser ingredientParser;
 
     public ImportedRecipe importRecipeFromUrl(String url) {
 
@@ -324,419 +315,13 @@ public class RecipeImportService {
 
     private ImportedIngredient parseIngredient(String line) {
 
-        String[] parts = line.split("\\s+", 4);
-
-        Matcher attachedUnitMatcher = ATTACHED_QUANTITY_UNIT_PATTERN.matcher(parts[0]);
-
-        if (parts.length >= 2 && attachedUnitMatcher.matches()) {
-
-            BigDecimal quantity = parseQuantity(attachedUnitMatcher.group(1));
-            Unit unit = parseUnit(attachedUnitMatcher.group(2));
-            String ingredientText = line.substring(parts[0].length()).trim();
-
-            ParsedIngredientText parsed = parseIngredientText(ingredientText);
-
-            return ImportedIngredient.builder()
-                    .quantity(quantity)
-                    .unit(unit)
-                    .name(parsed.name())
-                    .preparation(parsed.preparation())
-                    .note(parsed.note())
-                    .optional(parsed.optional())
-                    .substitutions(parsed.substitutions())
-                    .build();
-
-        }
-
-        BigDecimal quantity = null;
-        Unit unit = null;
-        String ingredientText;
-
-        // Example:
-        // 1 ¼ cups flour
-        if (parts.length >= 4
-                && isQuantity(parts[0] + " " + parts[1])
-                && isUnit(parts[2])) {
-
-            quantity = parseQuantity(parts[0] + " " + parts[1]);
-            unit = parseUnit(parts[2]);
-
-            ingredientText = line
-                    .substring(parts[0].length()
-                            + 1 + parts[1].length()
-                            + 1 + parts[2].length()).trim();
-
-        // Examples:
-        // 500 g chicken
-        // 2 tbsp butter (melted)
-        } else if (parts.length >= 3
-                && isQuantity(parts[0])
-                && isUnit(parts[1])) {
-
-            quantity = parseQuantity(parts[0]);
-            unit = parseUnit(parts[1]);
-
-            ingredientText = line.substring(parts[0].length()).trim();
-
-            ingredientText = ingredientText.substring(parts[1].length()).trim();
-
-        // Example:
-        // 1 onion
-        } else if (parts.length >= 2
-                && isQuantity(parts[0])) {
-
-            quantity = parseQuantity(parts[0]);
-            ingredientText = line.substring(parts[0].length()).trim();
-
-        } else {
-
-            ingredientText = line;
-
-        }
-
-        ParsedIngredientText parsed = parseIngredientText(ingredientText);
-
-        return ImportedIngredient.builder()
-                .quantity(quantity)
-                .unit(unit)
-                .name(parsed.name())
-                .preparation(parsed.preparation())
-                .note(parsed.note)
-                .optional(parsed.optional())
-                .substitutions(parsed.substitutions())
-                .build();
-
-    }
-
-    private boolean isQuantity(String value) {
-
-        value = value.trim();
-
-        // Decimal or whole number
-        if (value.matches("\\d+(\\.\\d+)?")) {
-
-            return true;
-
-        }
-
-        // Simple ASCII fraction: 1/2
-        if (value.matches("\\d+/\\d+")) {
-
-            return true;
-
-        }
-
-        // Mixed ASCII fraction: 1 1/2
-        if (value.matches("\\d+\\s+\\d+/\\d+")) {
-
-            return true;
-
-        }
-
-        // Unicode fraction: ½, ¾, ⅔, etc.
-        if (value.length() == 1
-                && UNICODE_FRACTIONS.containsKey(value.charAt(0))) {
-
-            return true;
-
-        }
-
-        // Attached Unicode mixed fraction: 1½, 2¾, etc.
-        if (value.matches("\\d+[½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]")) {
-
-            return true;
-
-        }
-
-        // Spaced Unicode mixed fraction: 1 ½, 2 ¾, etc.
-        return value.matches("\\d+\\s+[½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]");
-
-    }
-
-        private boolean isUnit(String value) {
-
-            try {
-
-                parseUnit(value);
-                return true;
-
-            } catch (IllegalArgumentException e) {
-
-                return false;
-
-            }
-
-        }
-
-    private BigDecimal parseQuantity(String value) {
-
-        value = value.trim();
-
-        for (Map.Entry<Character, String> entry : UNICODE_FRACTIONS.entrySet()) {
-
-            if (value.indexOf(entry.getKey()) >= 0) {
-
-                String fraction = entry.getValue();
-
-                String wholePart = value
-                        .replace(String.valueOf(entry.getKey()), "")
-                        .trim();
-
-                BigDecimal fractionValue = parseFraction(fraction);
-
-                if (wholePart.isEmpty()) {
-
-                    return fractionValue;
-
-                }
-
-                return new BigDecimal(wholePart)
-                        .add(fractionValue);
-
-            }
-
-        }
-
-        if (value.matches("\\d+\\s+\\d+/\\d+")) {
-
-            String[] parts = value.split("\\s+");
-
-            return new BigDecimal(parts[0])
-                    .add(parseFraction(parts[1]));
-
-        }
-
-        // Simple fraction: 1/2
-        if (value.matches("\\d+/\\d+")) {
-
-            return parseFraction(value);
-
-        }
-
-        return new BigDecimal(value);
-
-    }
-
-    private BigDecimal parseFraction(String value) {
-
-        String[] parts = value.split("/");
-
-        BigDecimal numerator = new BigDecimal(parts[0]);
-        BigDecimal denominator = new BigDecimal(parts[1]);
-
-        return numerator.divide(
-                denominator,
-                10,
-                RoundingMode.HALF_UP
-        );
-
-    }
-
-    private Unit parseUnit(String value) {
-
-        return switch (value.toLowerCase()) {
-
-            case "g", "gram", "grams" -> Unit.G;
-            case "kg", "kilogram", "kilograms", "kilo", "kilos" -> Unit.KG;
-            case "ml", "millilitre", "millilitres", "milliliter", "milliliters" -> Unit.ML;
-            case "l", "litre", "litres", "liter", "liters" -> Unit.L;
-            case "tsp", "ts", "teaspoon", "teaspoons" -> Unit.TSP;
-            case "tbsp", "tbs", "tbl", "tablespoon", "tablespoons" -> Unit.TBSP;
-            case "cup", "cups", "c" -> Unit.CUP;
-            case "oz", "ounce", "ounces" -> Unit.OZ;
-            case "lb", "lbs", "pound", "pounds" -> Unit.LB;
-            case "clove", "cloves" -> Unit.CLOVE;
-            default -> throw new IllegalArgumentException("Unknown recipe unit: " + value);
-
-        };
-
-    }
-
-    private ParsedIngredientText parseIngredientText(String ingredientText) {
-
-        String trimmed = ingredientText.trim();
-
-        // Ingredient substitution: andouille or smoked sausage or chorizo
-        String[] ingredientOptions = trimmed.split("\\s+or\\s+", 0);
-
-        if (ingredientOptions.length > 1) {
-
-            ParsedIngredientText mainParsed = parseIngredientText(ingredientOptions[0].trim());
-
-            List<ImportedIngredientSubstitution> substitutions =
-                    Arrays.stream(ingredientOptions)
-                            .skip(1)
-                            .map(String::trim)
-                            .map(this::parseIngredient)
-                            .map(alternative -> ImportedIngredientSubstitution.builder()
-                                    .name(alternative.getName())
-                                    .quantity(alternative.getQuantity())
-                                    .unit(alternative.getUnit())
-                                    .preparation(alternative.getPreparation())
-                                    .note(alternative.getNote())
-                                    .build())
-                            .toList();
-
-            return new ParsedIngredientText(
-                    mainParsed.name(),
-                    mainParsed.preparation(),
-                    mainParsed.optional(),
-                    substitutions
-            );
-
-        }
-
-        // Parenthesised optional
-        if (endsWithIgnoreCase(trimmed, "(optional)")) {
-
-            String name = trimmed.substring(0, trimmed.length() - "(optional)".length()).trim();
-
-            return new ParsedIngredientText(
-                    name,
-                    null,
-                    true,
-                    List.of()
-            );
-        }
-
-        // Comma optional
-        if (endsWithIgnoreCase(trimmed, ", optional")) {
-
-            String name = trimmed.substring(0, trimmed.length() - ", optional".length()).trim();
-
-            return new ParsedIngredientText(
-                    name,
-                    null,
-                    true,
-                    List.of()
-            );
-        }
-
-        // Optional without punctuation
-        if (endsWithIgnoreCase(trimmed, " optional")) {
-
-            String name = trimmed.substring(0, trimmed.length() - " optional".length()).trim();
-
-            return new ParsedIngredientText(
-                    name,
-                    null,
-                    true,
-                    List.of()
-            );
-        }
-
-        int commaIndex = trimmed.indexOf(',');
-
-        if (commaIndex >= 0) {
-
-            String name = trimmed.substring(0, commaIndex).trim();
-            String detail = trimmed.substring(commaIndex + 1).trim();
-
-            boolean isNote = detail.equalsIgnoreCase("to taste")
-                    || detail.toLowerCase().startsWith("for ")
-                    || detail.equalsIgnoreCase("divided");
-
-            return new ParsedIngredientText(
-                    name,
-                    isNote ? null : detail.isEmpty() ? null : detail,
-                    false,
-                    List.of(),
-                    isNote ? detail : null
-            );
-
-        }
-
-        int openParenthesis = trimmed.indexOf('(');
-        int closeParenthesis = trimmed.lastIndexOf(')');
-
-        if (openParenthesis >= 0
-                && closeParenthesis > openParenthesis) {
-
-            String name = trimmed.substring(0, openParenthesis).trim();
-            String preparation = trimmed
-                    .substring(openParenthesis + 1, closeParenthesis).trim();
-
-            return new ParsedIngredientText(
-                    name,
-                    preparation.isEmpty() ? null : preparation,
-                    false,
-                    List.of()
-            );
-
-        }
-
-        if (trimmed.regionMatches(
-                true,
-                trimmed.length() - " to taste".length(),
-                " to taste",
-                0,
-                " to taste".length())) {
-
-            String name = trimmed
-                    .substring(0, trimmed.length() - " to taste".length()).trim();
-
-            return new ParsedIngredientText(
-                    name,
-                    null,
-                    false,
-                    List.of(),
-                    "to taste"
-            );
-
-        }
-
-        return new ParsedIngredientText(
-                trimmed,
-                null,
-                false,
-                List.of()
-        );
-
+        return ingredientParser.parseIngredientLine(line);
 
     }
 
     private boolean looksLikeIngredient(String line) {
 
-        String[] parts = line.split("\\s+", 4);
-
-        // Examples:
-        // 1 ¼ cups flour
-        // 1 1/2 cups flour
-        if (parts.length >= 4
-                && isQuantity(parts[0] + " " + parts[1])
-                && isUnit(parts[2])) {
-
-            return true;
-
-        }
-
-        // Examples:
-        // 500 g chicken
-        // 2 tbsp butter
-        if (parts.length >= 3
-                && isQuantity(parts[0])
-                && isUnit(parts[1])) {
-
-            return true;
-
-        }
-
-        // Examples:
-        // 1 onion
-        // 2 eggs
-        if (parts.length >= 2
-                && isQuantity(parts[0])) {
-
-            return true;
-
-        }
-
-        // Examples:
-        // 50g ground almonds
-        // 400ml chicken stock
-        // 150g Greek yoghurt
-        if (parts.length >= 2
-                && ATTACHED_QUANTITY_UNIT_PATTERN.matcher(parts[0]).matches()) {
+        if (looksLikeQuantifiedIngredient(line)) {
 
             return true;
 
@@ -786,8 +371,8 @@ public class RecipeImportService {
         // 1 ¼ cups flour
         // 1 1/2 cups flour
         if (parts.length >= 4
-                && isQuantity(parts[0] + " " + parts[1])
-                && isUnit(parts[2])) {
+                && ingredientParser.isQuantity(parts[0] + " " + parts[1])
+                && ingredientParser.isUnit(parts[2])) {
 
             return true;
 
@@ -797,8 +382,8 @@ public class RecipeImportService {
         // 500 g chicken
         // 2 tbsp butter
         if (parts.length >= 3
-                && isQuantity(parts[0])
-                && isUnit(parts[1])) {
+                && ingredientParser.isQuantity(parts[0])
+                && ingredientParser.isUnit(parts[1])) {
 
             return true;
 
@@ -808,7 +393,7 @@ public class RecipeImportService {
         // 1 onion
         // 4 eggs
         if (parts.length >= 2
-                && isQuantity(parts[0])) {
+                && ingredientParser.isQuantity(parts[0])) {
 
             return true;
 
@@ -818,7 +403,7 @@ public class RecipeImportService {
         // 50g ground almonds
         // 400ml chicken stock
         if (parts.length >= 2
-                && ATTACHED_QUANTITY_UNIT_PATTERN.matcher(parts[0]).matches()) {
+                && ingredientParser.hasAttachedQuantityAndUnit(parts[0])) {
 
             return true;
 
@@ -923,58 +508,6 @@ public class RecipeImportService {
         }
 
         return null;
-
-    }
-
-    private boolean endsWithIgnoreCase(String value, String suffix) {
-
-        return value.length() >= suffix.length()
-                && value.regionMatches(
-                    true,
-                    value.length() - suffix.length(),
-                    suffix,
-                    0,
-                    suffix.length()
-        );
-    }
-
-    private static final Map<Character, String> UNICODE_FRACTIONS = Map.ofEntries(
-            Map.entry('½', "1/2"),
-            Map.entry('⅓', "1/3"),
-            Map.entry('⅔', "2/3"),
-            Map.entry('¼', "1/4"),
-            Map.entry('¾', "3/4"),
-            Map.entry('⅕', "1/5"),
-            Map.entry('⅖', "2/5"),
-            Map.entry('⅗', "3/5"),
-            Map.entry('⅘', "4/5"),
-            Map.entry('⅙', "1/6"),
-            Map.entry('⅚', "5/6"),
-            Map.entry('⅛', "1/8"),
-            Map.entry('⅜', "3/8"),
-            Map.entry('⅝', "5/8"),
-            Map.entry('⅞', "7/8")
-    );
-
-    private record ParsedIngredientText(
-            String name,
-            String preparation,
-            boolean optional,
-            List<ImportedIngredientSubstitution> substitutions,
-            String note
-    ) {
-
-        private ParsedIngredientText(
-                String name,
-                String preparation,
-                boolean optional,
-                List<ImportedIngredientSubstitution> substitutions
-
-        ) {
-
-            this(name, preparation, optional, substitutions, null);
-
-        }
 
     }
 
