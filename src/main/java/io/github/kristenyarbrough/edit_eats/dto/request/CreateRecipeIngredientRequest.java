@@ -5,9 +5,12 @@ import io.github.kristenyarbrough.edit_eats.constants.ValidationConstants;
 import io.github.kristenyarbrough.edit_eats.domain.Unit;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
+import lombok.Builder;
 import lombok.Data;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 
 @Data
 public class CreateRecipeIngredientRequest {
@@ -30,5 +33,7 @@ public class CreateRecipeIngredientRequest {
     public void setOptional(Boolean optional) {
         this.optional = optional != null ? optional : false;
     }
+
+    private List<CreateRecipeIngredientSubstitutionRequest> substitutions = new ArrayList<>();
 
 }

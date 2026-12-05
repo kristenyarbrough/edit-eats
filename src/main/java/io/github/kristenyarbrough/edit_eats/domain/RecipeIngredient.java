@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "recipe_ingredient")
@@ -43,5 +45,13 @@ public class RecipeIngredient {
     @ManyToOne
     @JoinColumn(name = "section_id")
     private RecipeIngredientSection section;
+
+    @OneToMany(
+            mappedBy = "recipeIngredient",
+            cascade = CascadeType.ALL,
+            orphanRemoval = true
+    )
+    @Builder.Default
+    private List<RecipeIngredientSubstitution> substitutions = new ArrayList<>();
 
 }

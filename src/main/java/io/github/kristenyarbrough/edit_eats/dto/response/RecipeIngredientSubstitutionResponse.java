@@ -1,0 +1,23 @@
+package io.github.kristenyarbrough.edit_eats.dto.response;
+
+import io.github.kristenyarbrough.edit_eats.domain.Unit;
+import lombok.Builder;
+import lombok.Data;
+
+import java.math.BigDecimal;
+
+@Data
+@Builder
+public class RecipeIngredientSubstitutionResponse {
+
+    private String name;
+
+    private BigDecimal quantity;
+
+    private Unit unit;
+
+    private String preparation;
+
+    private String note;
+
+}
