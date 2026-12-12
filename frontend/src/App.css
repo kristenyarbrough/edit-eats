@@ -143,7 +143,7 @@
 
 .recipe-review {
     width: 100%;
-    max-width: 800px;
+    max-width: 900px;
     margin: 0 auto;
 }
 
@@ -358,6 +358,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
+    min-width: 0;
 }
 
 .ingredient-list p {
@@ -366,13 +367,107 @@
 
 .ingredient-row {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    flex-direction: column;
+    align-items: stretch;
     gap: 0.6rem;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
     padding: 1rem;
     border: 1px solid var(--color-border);
     border-radius: 10px;
     background: var(--color-surface);
+}
+
+.ingredient-actions {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.25rem;
+    flex-shrink: 0;
+}
+
+.ingredient-main-fields {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.6rem;
+    width: 100%;
+    min-width: 0;
+}
+
+@container (max-width: 750px) {
+    .ingredient-main-fields {
+        flex-wrap: wrap;
+    }
+}
+
+.ingredient-secondary-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+}
+
+.ingredient-secondary-controls .ingredient-match-select {
+    flex: 0 1 12rem;
+    width: auto;
+    height: 38px;
+    margin-top: 0;
+    box-sizing: border-box;
+}
+
+.ingredient-substitutions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    flex: 0 0 100%;
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    background: var(--color-surface-muted);
+    box-sizing: border-box;
+}
+
+.substitution-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+}
+
+.substitution-row input[type="text"] {
+    flex: 1 1 10rem;
+    min-width: 8rem;
+}
+
+.substitution-row input[type="number"] {
+    flex: 0 0 5rem;
+    min-width: 5rem;
+}
+
+.substitution-row select {
+    width: 6rem;
+    flex: 0 0 6rem;
+}
+
+.substitution-row input,
+.substitution-row select {
+    height: 38px;
+    box-sizing: border-box;
+}
+
+.ingredient-row .toggle-substitutions-button,
+.ingredient-substitutions > .add-item-button {
+    flex: 0 0 auto;
+    align-self: flex-start;
+    width: auto;
+    margin-bottom: 0;
+    padding: 0.4rem 0.7rem;
+    font-size: 0.85rem;
+    line-height: normal;
 }
 
 .ingredient-row input,
@@ -387,17 +482,17 @@
 }
 
 .ingredient-row input[type="number"] {
+    width: 4.5rem;
+    flex: 0 0 4.5rem;
+}
+
+.ingredient-row select:not(.ingredient-match-select) {
     width: 5rem;
     flex: 0 0 5rem;
 }
 
-.ingredient-row select {
-    width: 6rem;
-    flex: 0 0 6rem;
-}
-
-.ingredient-row input[type="text"]:not(.ingredient-preparation) {
-    flex: 1 1 10rem;
+.ingredient-main-fields input[type="text"]:not(.ingredient-preparation):not(.ingredient-note) {
+    flex: 1 1 14rem;
     min-width: 8rem;
 }
 
@@ -405,10 +500,17 @@
     font-weight: 500;
 }
 
-.ingredient-row .ingredient-preparation {
+.ingredient-main-fields .ingredient-preparation,
+.ingredient-main-fields .ingredient-note {
     flex: 1 1 8rem;
     min-width: 6rem;
     color: var(--color-text-muted);
+}
+
+.ingredient-main-fields input,
+.ingredient-main-fields select {
+    height: 38px;
+    box-sizing: border-box;
 }
 
 .ingredient-row .ingredient-preparation::placeholder {
@@ -461,19 +563,6 @@
 
     .ingredient-row .remove-ingredient-button {
         margin-left: auto;
-    }
-}
-
-.ingredient-row > .ingredient-match-select {
-    flex: 0 1 12rem;
-    width: auto;
-    margin-top: 0.25rem;
-}
-
-@media (max-width: 600px) {
-    .ingredient-row > .ingredient-match-select {
-        flex: 1 1 100%;
-        width: 100%;
     }
 }
 
@@ -716,10 +805,14 @@
 .instruction-section {
     margin-top: 1.25rem;
     padding: 1rem 1rem 1.25rem;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
     border: 1px solid var(--color-border);
     border-left: 4px solid var(--focus-color);
     border-radius: 10px;
     background: var(--color-surface-muted-rd);
+    container-type: inline-size;
 }
 
 .ingredient-section-header,

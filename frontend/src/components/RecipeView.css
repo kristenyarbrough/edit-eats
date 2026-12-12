@@ -183,7 +183,8 @@
     padding-left: 0;
 }
 
-.recipe-view ul li {
+.recipe-view section > ul > li,
+.recipe-view-section > ul > li {
     margin-bottom: 0.75rem;
 }
 
@@ -243,6 +244,20 @@
     color: var(--color-sage);
 }
 
+.recipe-substitutions {
+    margin: 0.35rem 0 0.25rem 1.5rem;
+    padding: 0;
+    font-size: 0.9em;
+    color: var(--color-text-muted);
+    list-style: none;
+}
+
+.recipe-substitutions li {
+    margin-bottom: 0.25rem;
+    padding: 0;
+    line-height: 1.4;
+}
+
 .recipe-step-number {
     display: inline-flex;
     align-items: center;
@@ -263,12 +278,14 @@
     opacity: 0.65;
 }
 
-.recipe-view ul li:has(input[type="checkbox"]:checked) {
+.recipe-view section > ul > li:has(input[type="checkbox"]:checked),
+.recipe-view-section > ul > li:has(input[type="checkbox"]:checked) {
     background-color: var(--color-sage-light);
     border-radius: 6px;
 }
 
-.recipe-view ul li {
+.recipe-view section > ul > li,
+.recipe-view-section > ul > li {
     padding: 0.4rem 0.5rem;
     border-radius: 6px;
     transition: background-color 0.2s ease;

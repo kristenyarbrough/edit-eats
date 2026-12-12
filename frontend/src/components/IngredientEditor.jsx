@@ -28,6 +28,14 @@ function IngredientEditor({
     const [newCategoryName, setNewCategoryName] = useState('')
     const [categoryError, setCategoryError] = useState('')
     const isUnmatched = showValidationErrors && !ingredient.ingredientId && !creatingIngredient
+    const [showSubstitutions, setShowSubstitutions] = useState(
+        (ingredient.substitutions ?? []).length > 0
+    )
+
+    const hasInvalidSubstitution = showValidationErrors &&
+        (ingredient.substitutions || []).some(
+            (substitution) => !substitution.name?.trim()
+        )
 
     const updateField = (field, value) => {
         onChange({
@@ -36,178 +44,200 @@ function IngredientEditor({
         })
     }
 
+    const updateSubstitution = (index, field, value) => {
+        const substitutions = [...(ingredient.substitutions || [])]
+
+        substitutions[index] = {
+            ...substitutions[index],
+            [field]: value
+        }
+
+        updateField('substitutions', substitutions)
+    }
+
     return (
         <div
             className={`ingredient-row ${isDragging ? 'dragging' : ''} ${isDragOver ? 'drag-over' : ''}`}
             onDragOver={onDragOver}
             onDrop={onDrop}
         >
-            <span
-                className="drag-handle"
-                draggable="true"
-                onDragStart={onDragStart}
-                onDragEnd={onDragEnd}
-            >
-                <GripVertical size={16} />
-            </span>
+            <div className="ingredient-main-fields">
+                <span
+                    className="drag-handle"
+                    draggable="true"
+                    onDragStart={onDragStart}
+                    onDragEnd={onDragEnd}
+                >
+                    <GripVertical size={16} />
+                </span>
 
-            <input
-                type="number"
-                value={ingredient.quantity ?? ''}
-                onChange={(event) =>
-                    updateField(
-                        'quantity',
-                        event.target.value === ''
-                            ? null
-                            : Number(event.target.value)
-                    )
-                }
-                placeholder="Qty"
-            />
-
-            <select
-                className={!ingredient.unit ? 'placeholder-selected' : ''}
-                value={ingredient.unit ?? ''}
-                onChange={(event) =>
-                    updateField(
-                        'unit',
-                        event.target.value || null
-                    )
-                }
-            >
-                <option value="" disabled>Unit</option>
-                <option value="G">g</option>
-                <option value="KG">kg</option>
-                <option value="ML">ml</option>
-                <option value="L">l</option>
-                <option value="TSP">tsp</option>
-                <option value="TBSP">tbsp</option>
-                <option value="CUP">cup</option>
-                <option value="OZ">oz</option>
-                <option value="LB">lb</option>
-                <option value="CLOVE">clove</option>
-                <option value="EACH">each</option>
-            </select>
-
-            <input
-                type="text"
-                value={ingredient.ingredientName ?? ''}
-                onChange={(event) =>
-                    updateField(
-                        'ingredientName',
-                        event.target.value
-                    )
-                }
-                placeholder="Ingredient"
-            />
-
-            <input
-                className="ingredient-preparation"
-                type="text"
-                value={ingredient.preparation ?? ''}
-                onChange={(event) =>
-                    updateField(
-                        'preparation',
-                        event.target.value || null
-                    )
-                }
-                placeholder="Preparation"
-            />
-
-            <input
-                className="ingredient-note"
-                type="text"
-                value={ingredient.note ?? ''}
-                onChange={(event) =>
-                    updateField(
-                        'note',
-                        event.target.value || null
-                    )
-                }
-                placeholder="Note"
-            />
-
-            <label className="ingredient-optional">
                 <input
-                    type="checkbox"
-                    checked={ingredient.optional ?? false}
+                    type="number"
+                    value={ingredient.quantity ?? ''}
                     onChange={(event) =>
                         updateField(
-                            'optional',
-                            event.target.checked
+                            'quantity',
+                            event.target.value === ''
+                                ? null
+                                : Number(event.target.value)
                         )
                     }
+                    placeholder="Qty"
                 />
-                Optional
-            </label>
 
-            <div className="ingredient-actions">
-                <button
-                    type="button"
-                    className="move-ingredient-button"
-                    onClick={onMoveUp}
-                    disabled={!canMoveUp}
-                    aria-label="Move ingredient up"
+                <select
+                    className={!ingredient.unit ? 'placeholder-selected' : ''}
+                    value={ingredient.unit ?? ''}
+                    onChange={(event) =>
+                        updateField(
+                            'unit',
+                            event.target.value || null
+                        )
+                    }
                 >
-                    <MoveUp size={14} />
-                </button>
+                    <option value="" disabled>Unit</option>
+                    <option value="G">g</option>
+                    <option value="KG">kg</option>
+                    <option value="ML">ml</option>
+                    <option value="L">l</option>
+                    <option value="TSP">tsp</option>
+                    <option value="TBSP">tbsp</option>
+                    <option value="CUP">cup</option>
+                    <option value="OZ">oz</option>
+                    <option value="LB">lb</option>
+                    <option value="CLOVE">clove</option>
+                    <option value="EACH">each</option>
+                </select>
 
-                <button
-                    type="button"
-                    className="move-ingredient-button"
-                    onClick={onMoveDown}
-                    disabled={!canMoveDown}
-                    aria-label="Move ingredient down"
-                >
-                    <MoveDown size={14} />
-                </button>
+                <input
+                    type="text"
+                    value={ingredient.ingredientName ?? ''}
+                    onChange={(event) =>
+                        updateField(
+                            'ingredientName',
+                            event.target.value
+                        )
+                    }
+                    placeholder="Ingredient"
+                />
 
-                <button
-                    type="button"
-                    className="remove-ingredient-button"
-                    onClick={onRemove}
-                >
-                    Remove
-                </button>
+                <input
+                    className="ingredient-preparation"
+                    type="text"
+                    value={ingredient.preparation ?? ''}
+                    onChange={(event) =>
+                        updateField(
+                            'preparation',
+                            event.target.value || null
+                        )
+                    }
+                    placeholder="Preparation"
+                />
+
+                <input
+                    className="ingredient-note"
+                    type="text"
+                    value={ingredient.note ?? ''}
+                    onChange={(event) =>
+                        updateField(
+                            'note',
+                            event.target.value || null
+                        )
+                    }
+                    placeholder="Note"
+                />
+
+                <label className="ingredient-optional">
+                    <input
+                        type="checkbox"
+                        checked={ingredient.optional ?? false}
+                        onChange={(event) =>
+                            updateField(
+                                'optional',
+                                event.target.checked
+                            )
+                        }
+                    />
+                    Optional
+                </label>
+
+                <div className="ingredient-actions">
+                    <button
+                        type="button"
+                        className="move-ingredient-button"
+                        onClick={onMoveUp}
+                        disabled={!canMoveUp}
+                        aria-label="Move ingredient up"
+                    >
+                        <MoveUp size={14} />
+                    </button>
+
+                    <button
+                        type="button"
+                        className="move-ingredient-button"
+                        onClick={onMoveDown}
+                        disabled={!canMoveDown}
+                        aria-label="Move ingredient down"
+                    >
+                        <MoveDown size={14} />
+                    </button>
+
+                    <button
+                        type="button"
+                        className="remove-ingredient-button"
+                        onClick={onRemove}
+                    >
+                        Remove
+                    </button>
+                </div>
             </div>
 
-            <select
-                className={`ingredient-match-select ${
-                    !ingredient.ingredientId ? 'placeholder-selected' : ''
-                }`}
-                value={ingredient.ingredientId ?? ''}
-                onChange={(event) => {
-                    const value = event.target.value
+            <div className="ingredient-secondary-controls">
+                <button
+                    type="button"
+                    className="add-item-button toggle-substitutions-button"
+                    onClick={() => setShowSubstitutions((current) => !current)}
+                >
+                    {showSubstitutions ? 'Hide substitutions' : 'Add substitutions'}
+                </button>
+                <select
+                    className={`ingredient-match-select ${
+                        !ingredient.ingredientId ? 'placeholder-selected' : ''
+                    }`}
+                    value={ingredient.ingredientId ?? ''}
+                    onChange={(event) => {
+                        const value = event.target.value
 
-                    if (value === 'new') {
-                        setNewIngredientName(ingredient.ingredientName ?? '')
-                        setCreatingIngredient(true)
-                        updateField('ingredientId', null)
-                        return
-                    }
+                        if (value === 'new') {
+                            setNewIngredientName(ingredient.ingredientName ?? '')
+                            setCreatingIngredient(true)
+                            updateField('ingredientId', null)
+                            return
+                        }
 
-                    setCreatingIngredient(false)
+                        setCreatingIngredient(false)
 
-                    updateField(
-                        'ingredientId',
-                        value ? Number(value) : null
-                    )
-                }}
-            >
+                        updateField(
+                            'ingredientId',
+                            value ? Number(value) : null
+                        )
+                    }}
+                >
 
-                <option value="" disabled>Match ingredient</option>
+                    <option value="" disabled>Match ingredient</option>
 
-                {availableIngredients.map((availableIngredient) => (
-                    <option
-                        key={availableIngredient.id}
-                        value={availableIngredient.id}
-                    >
-                        {availableIngredient.name}
-                    </option>
-                ))}
+                    {availableIngredients.map((availableIngredient) => (
+                        <option
+                            key={availableIngredient.id}
+                            value={availableIngredient.id}
+                        >
+                            {availableIngredient.name}
+                        </option>
+                    ))}
 
-                <option value="new">+ Create new ingredient</option>
-            </select>
+                    <option value="new">+ Create new ingredient</option>
+                </select>
+            </div>
 
             {isUnmatched && (
                 <p className="form-error ingredient-error">
@@ -488,6 +518,112 @@ function IngredientEditor({
                         onClick={() => setCreatingIngredient(false)}
                     >
                         Cancel
+                    </button>
+                </div>
+            )}
+
+            {showSubstitutions && (
+                <div className="ingredient-substitutions">
+                    {(ingredient.substitutions || []).map((substitution, index) => (
+                        <div key={index} className="substitution-row">
+                            <input
+                                type="text"
+                                value={substitution.name || ''}
+                                placeholder="Substitute ingredient"
+                                onChange={(event) =>
+                                    updateSubstitution(index, 'name', event.target.value)
+                                }
+                            />
+
+                            <input
+                                type="number"
+                                value={substitution.quantity ?? ''}
+                                placeholder="Qty"
+                                onChange={(event) =>
+                                    updateSubstitution(
+                                        index,
+                                        'quantity',
+                                        event.target.value === '' ? null : Number(event.target.value)
+                                    )
+                                }
+                            />
+
+                            <select
+                                value={substitution.unit || ''}
+                                onChange={(event) =>
+                                    updateSubstitution(index, 'unit', event.target.value || null)
+                                }
+                            >
+                                <option value="" disabled>Unit</option>
+                                <option value="G">g</option>
+                                <option value="KG">kg</option>
+                                <option value="ML">ml</option>
+                                <option value="L">l</option>
+                                <option value="TSP">tsp</option>
+                                <option value="TBSP">tbsp</option>
+                                <option value="CUP">cup</option>
+                                <option value="OZ">oz</option>
+                                <option value="LB">lb</option>
+                                <option value="CLOVE">clove</option>
+                                <option value="EACH">each</option>
+                            </select>
+
+                            <input
+                                type="text"
+                                value={substitution.preparation || ''}
+                                placeholder="Preparation"
+                                onChange={(event) =>
+                                    updateSubstitution(index, 'preparation', event.target.value || null)
+                                }
+                            />
+
+                            <input
+                                type="text"
+                                value={substitution.note || ''}
+                                placeholder="Note"
+                                onChange={(event) =>
+                                    updateSubstitution(index, 'note', event.target.value || null)
+                                }
+                            />
+
+                            <button
+                                type="button"
+                                className="remove-ingredient-button remove-substitution-button"
+                                onClick={() =>
+                                    updateField(
+                                        'substitutions',
+                                        ingredient.substitutions.filter((_, i) => i !== index)
+                                    )
+                                }
+                            >
+                                Remove
+                            </button>
+                        </div>
+                    ))}
+
+                    {hasInvalidSubstitution && (
+                        <p className="form-error">
+                            Each substitution must have a name.
+                        </p>
+                    )}
+
+                    <button
+                        type="button"
+                        className="add-item-button"
+                        onClick={() =>
+                            updateField('substitutions', [
+                                ...(ingredient.substitutions || []),
+                                {
+                                    name: '',
+                                    quantity: null,
+                                    unit: null,
+                                    preparation: '',
+                                    note: ''
+                                }
+                            ])
+                        }
+                    >
+                        Add substitution
                     </button>
                 </div>
             )}

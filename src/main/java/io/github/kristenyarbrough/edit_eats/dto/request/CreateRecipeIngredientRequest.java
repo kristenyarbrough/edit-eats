@@ -3,6 +3,7 @@ package io.github.kristenyarbrough.edit_eats.dto.request;
 import com.fasterxml.jackson.annotation.JsonSetter;
 import io.github.kristenyarbrough.edit_eats.constants.ValidationConstants;
 import io.github.kristenyarbrough.edit_eats.domain.Unit;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
 import lombok.Builder;
@@ -34,6 +35,7 @@ public class CreateRecipeIngredientRequest {
         this.optional = optional != null ? optional : false;
     }
 
+    @Valid
     private List<CreateRecipeIngredientSubstitutionRequest> substitutions = new ArrayList<>();
 
 }

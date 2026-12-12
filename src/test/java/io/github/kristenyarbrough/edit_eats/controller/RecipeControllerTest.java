@@ -366,6 +366,88 @@ class RecipeControllerTest {
     }
 
     @Test
+    void shouldReturn400WhenSubstitutionNameIsBlank() throws Exception {
+
+        CreateRecipeRequest request = createRequest();
+
+        CreateRecipeIngredientSubstitutionRequest substitution =
+                new CreateRecipeIngredientSubstitutionRequest();
+        substitution.setName("");
+
+        CreateRecipeIngredientRequest ingredient = createIngredient();
+        ingredient.setSubstitutions(List.of(substitution));
+
+        request.setIngredients(List.of(ingredient));
+
+        assertInvalidRequest(request);
+
+    }
+
+    @Test
+    void shouldReturn400WhenSubstitutionNameIsWhiteSpace() throws Exception {
+
+        CreateRecipeRequest request = createRequest();
+
+        CreateRecipeIngredientSubstitutionRequest substitution =
+                new CreateRecipeIngredientSubstitutionRequest();
+        substitution.setName(" ");
+
+        CreateRecipeIngredientRequest ingredient = createIngredient();
+        ingredient.setSubstitutions(List.of(substitution));
+
+        request.setIngredients(List.of(ingredient));
+
+        assertInvalidRequest(request);
+
+    }
+
+    @Test
+    void shouldReturn400WhenNestedSubstitutionNameIsBlank() throws Exception {
+
+        CreateRecipeRequest request = createRequest();
+
+        CreateRecipeIngredientSubstitutionRequest substitution =
+                new CreateRecipeIngredientSubstitutionRequest();
+        substitution.setName("");
+
+        CreateRecipeIngredientRequest ingredient = createIngredient();
+        ingredient.setSubstitutions(List.of(substitution));
+
+        CreateRecipeIngredientSectionRequest section =
+                new CreateRecipeIngredientSectionRequest();
+        section.setName("Sauce");
+        section.setIngredients(List.of(ingredient));
+
+        request.setIngredientSections(List.of(section));
+
+        assertInvalidRequest(request);
+
+    }
+
+    @Test
+    void shouldReturn400WhenUpdateSubstitutionNameIsBlank() throws Exception {
+
+        UpdateRecipeRequest request = updateValidRequest();
+
+        CreateRecipeIngredientSubstitutionRequest substitution =
+                new CreateRecipeIngredientSubstitutionRequest();
+        substitution.setName("");
+
+        CreateRecipeIngredientRequest ingredient = createIngredient();
+        ingredient.setSubstitutions(List.of(substitution));
+
+        request.setIngredients(List.of(ingredient));
+
+        mockMvc.perform(put("/api/recipes/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(recipeService);
+
+    }
+
+    @Test
     void shouldCreateRecipeWhenIngredientUnitIsNull() throws Exception {
 
         CreateRecipeRequest request = createRequest();

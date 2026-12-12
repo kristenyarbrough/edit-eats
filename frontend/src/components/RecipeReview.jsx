@@ -154,6 +154,8 @@
             })
         }
         const updateIngredient = (index, updatedIngredient) => {
+            setHasAttemptedSave(false)
+            setValidationErrors({})
             setEditedRecipe((current) => {
                 const updatedRecipe = {
                     ...current,
@@ -302,6 +304,8 @@
             ingredientIndex,
             updatedIngredient
         ) => {
+            setHasAttemptedSave(false)
+            setValidationErrors({})
             setEditedRecipe((current) => {
                 const updatedRecipe = {
                     ...current,
@@ -511,7 +515,6 @@
             setDraggedSectionIngredient(null)
             setDragOverSectionIngredient(null)
         }
-
         const handleSectionIngredientDragEnd = () => {
             setDraggedSectionIngredient(null)
             setDragOverSectionIngredient(null)
@@ -756,7 +759,15 @@
                 unit: ingredient.unit,
                 preparation: ingredient.preparation,
                 note: ingredient.note,
-                optional: ingredient.optional
+                optional: ingredient.optional,
+
+                substitutions: (ingredient.substitutions ?? []).map((substitution) => ({
+                    name: substitution.name,
+                    quantity: substitution.quantity,
+                    unit: substitution.unit,
+                    preparation: substitution.preparation,
+                    note: substitution.note
+                }))
             })),
 
             sections: section.sections.map(buildIngredientSectionRequest),
@@ -787,6 +798,26 @@
             return (
                 hasInvalidIngredient(recipe.ingredients) ||
                 hasInvalidIngredientInSections(recipe.ingredientSections)
+            )
+        }
+        const hasEmptySubstitutions = (recipe) => {
+            const hasInvalidSubstitution = (ingredients = []) =>
+                ingredients.some((ingredient) =>
+                    (ingredient.substitutions ?? []).some(
+                        (substitution) => !substitution.name?.trim()
+                    )
+                )
+
+            const hasInvalidSubstitutionInSections = (sections = []) =>
+                sections.some(
+                    (section) =>
+                        hasInvalidSubstitution(section.ingredients) ||
+                        hasInvalidSubstitutionInSections(section.sections)
+                )
+
+            return (
+                hasInvalidSubstitution(recipe.ingredients) ||
+                hasInvalidSubstitutionInSections(recipe.ingredientSections)
             )
         }
         const hasMissingInstructions = (recipe) => {
@@ -853,6 +884,10 @@
                 errors.ingredients = 'Please select or create an ingredient.'
             }
 
+            if (hasEmptySubstitutions(editedRecipe)) {
+                errors.substitutions = 'Each substitution must have a name.'
+            }
+
             if (hasMissingInstructions(editedRecipe)) {
                 errors.instructions = 'Please complete or remove empty steps.'}
 
@@ -871,7 +906,7 @@
                         block: 'center'
                     })
                     difficultyRef.current?.focus()
-                } else if (errors.ingredients) {
+                } else if (errors.ingredients || errors.substitutions) {
                     ingredientsRef.current?.scrollIntoView({
                         behavior: 'smooth',
                         block: 'center'
@@ -909,7 +944,15 @@
                     unit: ingredient.unit,
                     preparation: ingredient.preparation,
                     note: ingredient.note,
-                    optional: ingredient.optional
+                    optional: ingredient.optional,
+
+                    substitutions: (ingredient.substitutions ?? []).map((substitution) => ({
+                        name: substitution.name,
+                        quantity: substitution.quantity,
+                        unit: substitution.unit,
+                        preparation: substitution.preparation,
+                        note: substitution.note
+                    }))
                 })),
 
                 steps: (editedRecipe.steps ?? []).map((step) => ({

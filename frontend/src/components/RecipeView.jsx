@@ -30,6 +30,20 @@ function IngredientSection({ section, checkedIngredients, onIngredientCheck }) {
                                         {ingredient.preparation && `, ${ingredient.preparation}`}
                                         {ingredient.note && ` (${ingredient.note})`}
                                         {ingredient.optional && ' (optional)'}
+                                        {ingredient.substitutions?.length > 0 && (
+                                            <ul className="recipe-substitutions">
+                                                {ingredient.substitutions.map((substitution, substitutionIndex) => (
+                                                    <li key={substitutionIndex}>
+                                                        Instead: {' '}
+                                                        {substitution.quantity != null && `${substitution.quantity} `}
+                                                        {substitution.unit && `${substitution.unit.toLowerCase()} `}
+                                                        {substitution.name}
+                                                        {substitution.preparation && `, ${substitution.preparation}`}
+                                                        {substitution.note && ` (${substitution.note})`}
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        )}
                                     </span>
                                 </label>
                             </li>
@@ -246,6 +260,20 @@ function RecipeView({ recipe, onBack, onEdit, onDelete }) {
                                             {ingredient.preparation && `, ${ingredient.preparation}`}
                                             {ingredient.note && ` (${ingredient.note})`}
                                             {ingredient.optional && ' (optional)'}
+                                            {ingredient.substitutions?.length > 0 && (
+                                                <ul className="recipe-substitutions">
+                                                    {ingredient.substitutions.map((substitution, substitutionIndex) => (
+                                                        <li key={substitutionIndex}>
+                                                            Instead: {' '}
+                                                            {substitution.quantity != null && `${substitution.quantity} `}
+                                                            {substitution.unit && `${substitution.unit.toLowerCase()} `}
+                                                            {substitution.name}
+                                                            {substitution.preparation && `, ${substitution.preparation}`}
+                                                            {substitution.note && ` (${substitution.note})`}
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            )}
                                         </span>
                                     </label>
                                 </li>
