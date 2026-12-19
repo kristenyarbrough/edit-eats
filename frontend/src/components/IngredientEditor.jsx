@@ -1,6 +1,20 @@
 import { useState } from 'react'
 import { MoveUp, MoveDown, GripVertical } from 'lucide-react'
 
+const UNIT_OPTIONS = [
+    { value: "G", label: 'g' },
+    { value: "KG", label: 'kg' },
+    { value: "ML", label: 'ml' },
+    { value: "L", label: 'l' },
+    { value: "TSP", label: 'tsp' },
+    { value: "TBSP", label: 'tbsp' },
+    { value: "CUP", label: 'cup' },
+    { value: "OZ", label: 'oz' },
+    { value: "LB", label: 'lb' },
+    { value: "CLOVE", label: 'clove' },
+    { value: "EACH", label: 'each' }
+]
+
 function IngredientEditor({
     ingredient,
     showValidationErrors = false,
@@ -96,17 +110,45 @@ function IngredientEditor({
                     }
                 >
                     <option value="" disabled>Unit</option>
-                    <option value="G">g</option>
-                    <option value="KG">kg</option>
-                    <option value="ML">ml</option>
-                    <option value="L">l</option>
-                    <option value="TSP">tsp</option>
-                    <option value="TBSP">tbsp</option>
-                    <option value="CUP">cup</option>
-                    <option value="OZ">oz</option>
-                    <option value="LB">lb</option>
-                    <option value="CLOVE">clove</option>
-                    <option value="EACH">each</option>
+
+                    {UNIT_OPTIONS.map((unit) => (
+                        <option key={unit.value} value={unit.value}>
+                            {unit.label}
+                        </option>
+                    ))}
+                </select>
+
+                <input
+                    type="number"
+                    value={ingredient.alternativeQuantity ?? ''}
+                    onChange={(event) =>
+                        updateField(
+                            'alternativeQuantity',
+                            event.target.value === ''
+                                ? null
+                                : Number(event.target.value)
+                        )
+                    }
+                    placeholder="Alt qty"
+                />
+
+                <select
+                    className={!ingredient.alternativeUnit ? 'placeholder-selected' : ''}
+                    value={ingredient.alternativeUnit ?? ''}
+                    onChange={(event) =>
+                        updateField(
+                            'alternativeUnit',
+                            event.target.value || null
+                        )
+                    }
+                >
+                    <option value="" disabled>Unit</option>
+
+                    {UNIT_OPTIONS.map((unit) => (
+                        <option key={unit.value} value={unit.value}>
+                            {unit.label}
+                        </option>
+                    ))}
                 </select>
 
                 <input
@@ -277,18 +319,13 @@ function IngredientEditor({
                             setIngredientError('')
                         }}
                     >
-                        <option value="" disabled>Default Unit</option>
-                        <option value="G">g</option>
-                        <option value="KG">kg</option>
-                        <option value="ML">ml</option>
-                        <option value="L">l</option>
-                        <option value="TSP">tsp</option>
-                        <option value="TBSP">tbsp</option>
-                        <option value="CUP">cup</option>
-                        <option value="OZ">oz</option>
-                        <option value="LB">lb</option>
-                        <option value="CLOVE">clove</option>
-                        <option value="EACH">each</option>
+                        <option value="" disabled>Unit</option>
+
+                        {UNIT_OPTIONS.map((unit) => (
+                            <option key={unit.value} value={unit.value}>
+                                {unit.label}
+                            </option>
+                        ))}
                     </select>
 
                     <select
@@ -549,23 +586,19 @@ function IngredientEditor({
                             />
 
                             <select
+                                className={!substitution.unit ? 'placeholder-selected' : ''}
                                 value={substitution.unit || ''}
                                 onChange={(event) =>
                                     updateSubstitution(index, 'unit', event.target.value || null)
                                 }
                             >
                                 <option value="" disabled>Unit</option>
-                                <option value="G">g</option>
-                                <option value="KG">kg</option>
-                                <option value="ML">ml</option>
-                                <option value="L">l</option>
-                                <option value="TSP">tsp</option>
-                                <option value="TBSP">tbsp</option>
-                                <option value="CUP">cup</option>
-                                <option value="OZ">oz</option>
-                                <option value="LB">lb</option>
-                                <option value="CLOVE">clove</option>
-                                <option value="EACH">each</option>
+
+                                {UNIT_OPTIONS.map((unit) => (
+                                    <option key={unit.value} value={unit.value}>
+                                        {unit.label}
+                                    </option>
+                                ))}
                             </select>
 
                             <input

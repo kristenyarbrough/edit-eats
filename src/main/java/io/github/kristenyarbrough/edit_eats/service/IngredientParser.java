@@ -85,11 +85,18 @@ public class IngredientParser {
     );
 
     private static final Pattern QUANTITY_WITHOUT_UNIT_PATTERN = Pattern.compile(
-            "^\\s*(\\d+(?:\\.\\d+)?)\\s+(.+?)\\s*$"
+            "^\\s*((?:\\d+\\s+)?\\d+\\/\\d+|\\d+|\\d+\\.\\d+|"
+                    + UNICODE_FRACTION_PATTERN
+                    + ")\\s+(.+?)\\s*$"
     );
 
     private static final Pattern SUBSTITUTION_PATTERN = Pattern.compile(
             "^(.+?)\\s*\\(\\(or\\s+(.*?)\\)\\)\\s*$",
+            Pattern.CASE_INSENSITIVE
+    );
+
+    private static final Pattern ALTERNATIVE_MEASUREMENT_PATTERN = Pattern.compile(
+            "^\\s*\\((\\d+(?:\\.\\d+)?|\\d+/\\d+)\\s*" + UNIT_PATTERN + "\\)\\s*(.*)$",
             Pattern.CASE_INSENSITIVE
     );
 
@@ -117,10 +124,10 @@ public class IngredientParser {
     );
 
     private static final Pattern PREPARATION_PATTERN = Pattern.compile(
-            "^(.*?)\\s+(squeeze|cut into cubes|finely chopped|roughly chopped"
-                    + "|chopped|diced|finely diced|minced|grated|sliced|crushed"
-                    + "|beaten|softened|melted|peeled|deseeded"
-                    + "|finely sliced|thinly sliced)\\s*$",
+            "^(?:(?!(?:finely|roughly|thinly)\\s+)(.*?)(?:,\\s*|\\s+))?"
+                    + "((?:finely|roughly|thinly)\\s+)?"
+                    + "(diced|chopped|sliced|cut into cubes|minced|grated"
+                    + "|crushed|beaten|softened|melted|peeled|deseeded|squeeze)\\s*$",
             Pattern.CASE_INSENSITIVE
     );
 
@@ -133,6 +140,8 @@ public class IngredientParser {
     private static final Pattern MIXED_ASCII_FRACTION_PATTERN =
             Pattern.compile("^\\d+\\s+\\d+/\\d+$");
 
+    private static final Pattern PREPARATION_WRAPPER_PATTERN =
+            Pattern.compile("^(.*?)\\s+\\(,\\s*(.*)\\)$");
 
     public List<ImportedIngredient> parseIngredientText(String value) {
 
@@ -147,7 +156,7 @@ public class IngredientParser {
         }
 
         // Ingredient substitution: andouille or smoked sausage or chorizo
-        String[] ingredientOptions = value.trim().split("\\s+or\\s+", 0);
+        String[] ingredientOptions = value.trim().split("(?i)(?<!with)\\s+or\\s+", 0);
 
         if (ingredientOptions.length > 1) {
 
@@ -197,6 +206,31 @@ public class IngredientParser {
             BigDecimal quantity = parseQuantity(matcher.group(1));
             Unit unit = parseUnit(matcher.group(2));
             String name = matcher.group(3).trim();
+
+            Matcher wrapperMatcher =
+                    PREPARATION_WRAPPER_PATTERN.matcher(name);
+
+            if (wrapperMatcher.matches()) {
+
+                name = wrapperMatcher.group(1).trim()
+                        + ", "
+                        + wrapperMatcher.group(2).trim();
+
+            }
+
+            BigDecimal alternativeQuantity = null;
+            Unit alternativeUnit = null;
+
+            Matcher alternativeMatcher = ALTERNATIVE_MEASUREMENT_PATTERN.matcher(name);
+
+            if (alternativeMatcher.matches()) {
+
+                alternativeQuantity = parseQuantity(alternativeMatcher.group(1));
+                alternativeUnit = parseUnit(alternativeMatcher.group(2));
+                name = alternativeMatcher.group(3).trim();
+
+            }
+
             List<ImportedIngredientSubstitution> substitutions = new ArrayList<>();
 
             Matcher substitutionMatcher = SUBSTITUTION_PATTERN.matcher(name);
@@ -233,6 +267,8 @@ public class IngredientParser {
             ImportedIngredient ingredient = ImportedIngredient.builder()
                     .quantity(quantity)
                     .unit(unit)
+                    .alternativeQuantity(alternativeQuantity)
+                    .alternativeUnit(alternativeUnit)
                     .substitutions(substitutions)
                     .build();
 
@@ -336,28 +372,11 @@ public class IngredientParser {
         value = value.trim();
 
         // Handle Unicode fractions, include mixed numbers.
-        for (Map.Entry<Character, String> entry : UNICODE_FRACTIONS.entrySet()) {
+        BigDecimal unicodeFraction = parseUnicodeFraction(value);
 
-            if (value.indexOf(entry.getKey()) >= 0) {
+        if (unicodeFraction != null) {
 
-                String fraction = entry.getValue();
-
-                String wholePart = value
-                        .replace(String.valueOf(entry.getKey()), "")
-                        .trim();
-
-                BigDecimal fractionValue = parseFraction(fraction);
-
-                if (wholePart.isEmpty()) {
-
-                    return fractionValue;
-
-                }
-
-                return new BigDecimal(wholePart)
-                        .add(fractionValue);
-
-            }
+            return unicodeFraction;
 
         }
 
@@ -442,27 +461,28 @@ public class IngredientParser {
             ingredientText = line;
         }
 
+        BigDecimal alternativeQuantity = null;
+        Unit alternativeUnit = null;
+
+        Matcher alternativeMatcher = ALTERNATIVE_MEASUREMENT_PATTERN.matcher(ingredientText);
+
+        if (alternativeMatcher.matches()) {
+
+            alternativeQuantity = parseQuantity(alternativeMatcher.group(1));
+            alternativeUnit = parseUnit(alternativeMatcher.group(2));
+            ingredientText = alternativeMatcher.group(3).trim();
+
+        }
+
         List<ImportedIngredient> parsedIngredients = parseIngredientText(ingredientText);
 
         ImportedIngredient ingredient = parsedIngredients.get(0);
         ingredient.setQuantity(quantity);
         ingredient.setUnit(unit);
+        ingredient.setAlternativeQuantity(alternativeQuantity);
+        ingredient.setAlternativeUnit(alternativeUnit);
 
         return ingredient;
-
-//        // Examples:
-//        // thumb-sized piece ginger
-//        // small bunch coriander
-//        if (line.toLowerCase().startsWith("thumb-sized piece ")
-//                || line.toLowerCase().startsWith("small bunch ")) {
-//
-//            return true;
-//
-//        }
-//
-//        // Examples:
-//        // salt to taste
-//        return line.toLowerCase().contains("to taste");
 
     }
 
@@ -473,125 +493,37 @@ public class IngredientParser {
 
         String cleanedName = name.trim();
 
-        String lowerCaseName = cleanedName.toLowerCase();
-
-        if (lowerCaseName.endsWith("to taste")) {
-
-            cleanedName = cleanedName.substring(
-                    0,
-                    cleanedName.length() - "to taste".length()
-            ).trim();
-
-            if (cleanedName.endsWith(",")) {
-
-                cleanedName = cleanedName.substring(
-                        0,
-                        cleanedName.length() - 1
-                ).trim();
-
-            }
-
-            ingredient.setName(cleanedName);
-            ingredient.setNote("to taste");
+        if (extractToTasteNote(ingredient, cleanedName)) {
 
             return ingredient;
 
         }
 
-        int commaIndex = cleanedName.indexOf(',');
-
-        if (commaIndex >= 0) {
-
-            String ingredientName = cleanedName.substring(0, commaIndex).trim();
-            String detail = cleanedName.substring(commaIndex + 1).trim();
-
-            boolean isNote = detail.equalsIgnoreCase("to taste")
-                    || detail.toLowerCase().startsWith("for ")
-                    || detail.equalsIgnoreCase("divided");
-
-            ingredient.setName(ingredientName);
-
-            if (isNote) {
-
-                ingredient.setNote(detail);
-
-            } else if (!detail.isEmpty()) {
-
-                ingredient.setPreparation(detail);
-
-            }
+        if (extractCommaDetails(ingredient, cleanedName)) {
 
             return ingredient;
 
         }
 
         // Extract parenthesised preparation.
-        Matcher parenthesisMatcher = PREPARATION_NOTE_PATTERN.matcher(cleanedName);
-
-        if (parenthesisMatcher.matches()) {
-
-            cleanedName = parenthesisMatcher.group(1).trim();
-            String detail = parenthesisMatcher.group(2).trim();
-
-            if (cleanedName.toLowerCase().startsWith("squeeze ")) {
-
-                ingredient.setName(
-                        cleanedName.substring("squeeze ".length()).trim()
-                );
-                ingredient.setPreparation("squeeze");
-                ingredient.setNote(detail);
-
-            } else {
-
-                ingredient.setName(cleanedName);
-                ingredient.setPreparation(detail);
-
-            }
+        if (extractParenthesisedPreparation(ingredient, cleanedName)) {
 
             return ingredient;
 
         }
 
         // Extract leading preparation.
-        Matcher leadingPreparationMatcher = LEADING_PREPARATION_PATTERN.matcher(cleanedName);
+        if (extractLeadingPreparation(ingredient, cleanedName)) {
 
-        if (leadingPreparationMatcher.matches()) {
-
-            ingredient.setName(leadingPreparationMatcher.group(2).trim());
-            ingredient.setPreparation(leadingPreparationMatcher.group(1).trim());
-            ingredient.setNote(leadingPreparationMatcher.group(3).trim());
             return ingredient;
 
         }
 
         // Extract an extra usage note, such as "plus more for dusting".
-        Matcher noteMatcher = EXTRA_USAGE_NOTE_PATTERN.matcher(cleanedName);
-
-        if (noteMatcher.matches()) {
-
-            cleanedName = noteMatcher.group(1).trim();
-            ingredient.setNote(noteMatcher.group(2).trim());
-
-        }
+        cleanedName = extractExtraUsageNote(ingredient, cleanedName);
 
         // Extract a preparation phrase from the remaining ingredient name.
-        Matcher preparationMatcher = PREPARATION_PATTERN.matcher(cleanedName);
-
-        if (preparationMatcher.matches()) {
-
-            ingredient.setName(preparationMatcher.group(1).trim());
-            ingredient.setPreparation(preparationMatcher.group(2).trim());
-
-        } else if (cleanedName.toLowerCase().startsWith("squeeze ")) {
-
-            ingredient.setName(cleanedName.substring("squeeze ".length()).trim());
-            ingredient.setPreparation("squeeze");
-
-        } else {
-
-            ingredient.setName(cleanedName);
-
-        }
+        extractFinalPreparation(ingredient, cleanedName);
 
         return ingredient;
 
@@ -612,46 +544,60 @@ public class IngredientParser {
 
     }
 
+    private BigDecimal parseUnicodeFraction(String value) {
+
+        for (Map.Entry<Character, String> entry : UNICODE_FRACTIONS.entrySet()) {
+
+            if (value.indexOf(entry.getKey()) >= 0) {
+
+                String fraction = entry.getValue();
+
+                String wholePart = value
+                        .replace(String.valueOf(entry.getKey()), "")
+                        .trim();
+
+                BigDecimal fractionValue = parseFraction(fraction);
+
+                if (wholePart.isEmpty()) {
+
+                    return fractionValue;
+
+                }
+
+                return new BigDecimal(wholePart).add(fractionValue);
+
+            }
+
+        }
+
+        return null;
+
+    }
+
     private boolean removeOptionalSuffix(ImportedIngredient ingredient, String name) {
 
         String trimmed = name.trim();
 
-        // Parenthesised optional
-        if (endsWithIgnoreCase(trimmed, "(optional)")) {
+        String[] suffixes = {
 
-            ingredient.setName(
-                    trimmed.substring(0, trimmed.length() - "(optional)".length()).trim()
-            );
+                "(optional)",
+                ", optional",
+                " optional"
+        };
 
-            ingredient.setOptional(true);
+        for (String suffix : suffixes) {
 
-            return true;
+            if (endsWithIgnoreCase(trimmed, suffix)) {
 
-        }
+                ingredient.setName(
+                        trimmed.substring(0, trimmed.length() - suffix.length()).trim()
+                );
 
-        // Comma optional
-        if (endsWithIgnoreCase(trimmed, ", optional")) {
+                ingredient.setOptional(true);
 
-            ingredient.setName(
-                    trimmed.substring(0, trimmed.length() - ", optional".length()).trim()
-            );
+                return true;
 
-            ingredient.setOptional(true);
-
-            return true;
-
-        }
-
-        // Optional without punctuation
-        if (endsWithIgnoreCase(trimmed, " optional")) {
-
-            ingredient.setName(
-                    trimmed.substring(0, trimmed.length() - " optional".length()).trim()
-            );
-
-            ingredient.setOptional(true);
-
-            return true;
+            }
 
         }
 
@@ -676,37 +622,11 @@ public class IngredientParser {
 
         value = value.trim();
 
-        // Decimal or whole number
-        if (DECIMAL_OR_WHOLE_PATTERN.matcher(value).matches()) {
-
-            return true;
-
-        }
-
-        // Simple ASCII fraction: 1/2
-        if (SIMPLE_FRACTION_PATTERN.matcher(value).matches()) {
-
-            return true;
-
-        }
-
-        // Mixed ASCII fraction: 1 1/2
-        if (MIXED_ASCII_FRACTION_PATTERN.matcher(value).matches()) {
-
-            return true;
-
-        }
-
-        // Unicode fraction: ½, ¾, ⅔, etc.
-        if (value.length() == 1
-                && UNICODE_FRACTIONS.containsKey(value.charAt(0))) {
-
-            return true;
-
-        }
-
-        // Attached or spaced Unicode mixed fraction: 1½, 2 ¾, etc.
-        return MIXED_UNICODE_FRACTION_PATTERN.matcher(value).matches();
+        return DECIMAL_OR_WHOLE_PATTERN.matcher(value).matches()
+                || SIMPLE_FRACTION_PATTERN.matcher(value).matches()
+                || MIXED_ASCII_FRACTION_PATTERN.matcher(value).matches()
+                || (value.length() == 1 && UNICODE_FRACTIONS.containsKey(value.charAt(0)))
+                || MIXED_UNICODE_FRACTION_PATTERN.matcher(value).matches();
 
     }
 
@@ -719,6 +639,209 @@ public class IngredientParser {
     public boolean hasAttachedQuantityAndUnit(String value) {
 
         return ATTACHED_QUANTITY_UNIT_PATTERN.matcher(value).matches();
+
+    }
+
+    private String extractPreparation(Matcher matcher) {
+
+        String modifier = matcher.group(2) == null ? "" : matcher.group(2);
+
+        return (modifier + matcher.group(3)).trim();
+
+    }
+
+    private boolean extractToTasteNote(
+            ImportedIngredient ingredient,
+            String cleanedName
+    ) {
+
+        if (!cleanedName.toLowerCase().endsWith("to taste")) {
+
+            return false;
+
+        }
+
+        cleanedName = cleanedName.substring(
+                0,
+                cleanedName.length() - "to taste".length()
+        ).trim();
+
+        if (cleanedName.endsWith(",")) {
+
+            cleanedName = cleanedName.substring(
+                    0,
+                    cleanedName.length() - 1
+            ).trim();
+
+        }
+
+        ingredient.setName(cleanedName);
+        ingredient.setNote("to taste");
+
+        return true;
+
+    }
+
+    private boolean extractCommaDetails(
+            ImportedIngredient ingredient,
+            String cleanedName
+    ) {
+
+        int commaIndex = cleanedName.indexOf(',');
+
+        if (commaIndex < 0) {
+
+            return false;
+
+        }
+
+        String ingredientName = cleanedName.substring(0, commaIndex).trim();
+        String detail = cleanedName.substring(commaIndex + 1).trim();
+
+        Matcher preparationMatcher = PREPARATION_PATTERN.matcher(detail);
+
+        if (preparationMatcher.matches()) {
+
+            String preparation = extractPreparation(preparationMatcher);
+
+            String note = preparationMatcher.group(1) == null
+                    ? ""
+                    : preparationMatcher.group(1).replaceAll(",$", "").trim();
+
+            ingredient.setName(ingredientName);
+            ingredient.setPreparation(preparation);
+
+            if (!note.isEmpty()) {
+
+                ingredient.setNote(note);
+
+            }
+
+            return true;
+
+        }
+
+        boolean isNote = detail.equalsIgnoreCase("to taste")
+                || detail.toLowerCase().startsWith("for ")
+                || detail.equalsIgnoreCase("divided");
+
+        ingredient.setName(ingredientName);
+
+        if (isNote) {
+
+            ingredient.setNote(detail);
+
+        } else if (!detail.isEmpty()) {
+
+            ingredient.setPreparation(detail);
+
+        }
+
+        return true;
+
+    }
+
+    private boolean extractParenthesisedPreparation(
+            ImportedIngredient ingredient,
+            String cleanedName
+    ) {
+
+        Matcher parenthesisMatcher = PREPARATION_NOTE_PATTERN.matcher(cleanedName);
+
+        if (!parenthesisMatcher.matches()) {
+
+            return false;
+
+        }
+
+        cleanedName = parenthesisMatcher.group(1).trim();
+        String detail = parenthesisMatcher.group(2).trim();
+
+        if (cleanedName.toLowerCase().startsWith("squeeze ")) {
+
+            ingredient.setName(
+                    cleanedName.substring("squeeze ".length()).trim()
+            );
+            ingredient.setPreparation("squeeze");
+            ingredient.setNote(detail);
+
+        } else {
+
+            ingredient.setName(cleanedName);
+            ingredient.setPreparation(detail);
+
+        }
+
+        return true;
+
+    }
+
+    private boolean extractLeadingPreparation(
+            ImportedIngredient ingredient,
+            String cleanedName
+    ) {
+
+        Matcher matcher = LEADING_PREPARATION_PATTERN.matcher(cleanedName);
+
+        if (!matcher.matches()) {
+
+            return false;
+
+        }
+
+        ingredient.setName(matcher.group(2).trim());
+        ingredient.setPreparation(matcher.group(1).trim());
+        ingredient.setNote(matcher.group(3).trim());
+        return true;
+
+    }
+
+    private String extractExtraUsageNote(
+            ImportedIngredient ingredient,
+            String cleanedName
+    ) {
+
+        Matcher matcher = EXTRA_USAGE_NOTE_PATTERN.matcher(cleanedName);
+
+        if (matcher.matches()) {
+
+            ingredient.setNote(matcher.group(2).trim());
+            return matcher.group(1).trim();
+
+        }
+
+        return cleanedName;
+
+    }
+
+    private void extractFinalPreparation(
+            ImportedIngredient ingredient,
+            String cleanedName
+    ) {
+
+        Matcher preparationMatcher = PREPARATION_PATTERN.matcher(cleanedName);
+
+        if (preparationMatcher.matches()) {
+
+            String ingredientName = preparationMatcher.group(1) == null
+                    ? ""
+                    : preparationMatcher.group(1).trim();
+
+            String preparation = extractPreparation(preparationMatcher);
+
+            ingredient.setName(ingredientName);
+            ingredient.setPreparation(preparation);
+
+        } else if (cleanedName.toLowerCase().startsWith("squeeze ")) {
+
+            ingredient.setName(cleanedName.substring("squeeze ".length()).trim());
+            ingredient.setPreparation("squeeze");
+
+        } else {
+
+            ingredient.setName(cleanedName);
+
+        }
 
     }
 

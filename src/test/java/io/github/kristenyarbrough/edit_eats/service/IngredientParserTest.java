@@ -335,4 +335,113 @@ class IngredientParserTest {
 
     }
 
+    @Test
+    void shouldNotParseWithOrWithoutAsIngredientSubstitution() {
+
+        List<ImportedIngredient> result =
+                ingredientParser.parseIngredientText(
+                        "prawns/shrimp (raw, large, with or without tails)"
+                );
+
+        assertEquals(1, result.size());
+        assertTrue(result.get(0).getSubstitutions() == null
+                || result.get(0).getSubstitutions().isEmpty()
+        );
+
+    }
+
+    @Test
+    void shouldParseAlternativeMeasurement() {
+
+        ImportedIngredient result =
+                ingredientParser.parseIngredientLine("180g (6oz) bacon");
+
+        assertEquals(new BigDecimal("180"), result.getQuantity());
+        assertEquals(Unit.G, result.getUnit());
+        assertEquals(new BigDecimal("6"), result.getAlternativeQuantity());
+        assertEquals(Unit.OZ, result.getAlternativeUnit());
+        assertEquals("bacon", result.getName());
+
+    }
+
+    @Test
+    void shouldParseAlternativeVolumeMeasurement() {
+
+        List<ImportedIngredient> result =
+                List.of(ingredientParser.parseIngredientLine("2.5 cups (625ml) chicken stock"));
+
+        assertEquals(1, result.size());
+
+        ImportedIngredient ingredient = result.get(0);
+
+        assertEquals(new BigDecimal("2.5"), ingredient.getQuantity());
+        assertEquals(Unit.CUP, ingredient.getUnit());
+        assertEquals(new BigDecimal("625"), ingredient.getAlternativeQuantity());
+        assertEquals(Unit.ML, ingredient.getAlternativeUnit());
+        assertEquals("chicken stock", ingredient.getName());
+
+    }
+
+    @Test
+    void shouldParseAlternativeMeasurementWithPreparation() {
+
+        ImportedIngredient ingredient =
+                ingredientParser.parseIngredientLine("180g (6oz) bacon, diced");
+
+        assertEquals(new BigDecimal("180"), ingredient.getQuantity());
+        assertEquals(Unit.G, ingredient.getUnit());
+        assertEquals(new BigDecimal("6"), ingredient.getAlternativeQuantity());
+        assertEquals(Unit.OZ, ingredient.getAlternativeUnit());
+        assertEquals("bacon", ingredient.getName());
+        assertEquals("diced", ingredient.getPreparation());
+
+    }
+
+    @Test
+    void shouldParseFractionalAlternativeMeasurement() {
+
+        ImportedIngredient ingredient =
+                ingredientParser.parseIngredientLine("250g (1/2 lb) butter");
+
+        assertEquals(new BigDecimal("250"), ingredient.getQuantity());
+        assertEquals(Unit.G, ingredient.getUnit());
+        assertEquals(0, new BigDecimal("0.5").compareTo(ingredient.getAlternativeQuantity()));
+        assertEquals(Unit.LB, ingredient.getAlternativeUnit());
+        assertEquals("butter", ingredient.getName());
+
+    }
+
+    @Test
+    void shouldParseAlternativeMeasurementFromWebsiteIngredientLine() {
+
+        ImportedIngredient result =
+                ingredientParser.parseIngredientLine(
+                        "180g (6oz) bacon, preferably SMOKED chopped"
+                );
+
+        assertEquals("bacon", result.getName());
+        assertEquals(new BigDecimal("180"), result.getQuantity());
+        assertEquals(Unit.G, result.getUnit());
+        assertEquals(new BigDecimal("6"), result.getAlternativeQuantity());
+        assertEquals(Unit.OZ, result.getAlternativeUnit());
+        assertEquals("chopped", result.getPreparation());
+        assertEquals("preferably SMOKED", result.getNote());
+
+    }
+
+    @Test
+    void shouldParsePreparationWrapper() {
+
+        List<ImportedIngredient> ingredients =
+                ingredientParser.parseIngredientText(
+                        "180g (6oz) bacon (, preferably SMOKED, chopped)"
+                );
+
+        assertEquals(1,ingredients.size());
+        assertEquals("bacon", ingredients.get(0).getName());
+        assertEquals("chopped", ingredients.get(0).getPreparation());
+        assertEquals("preferably SMOKED", ingredients.get(0).getNote());
+
+    }
+
 }

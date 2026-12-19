@@ -17,6 +17,9 @@ public class RecipeIngredientResponse {
     private BigDecimal quantity;
     private Unit unit;
 
+    private BigDecimal alternativeQuantity;
+    private Unit alternativeUnit;
+
     private String preparation;
     private String note;
     private Boolean optional;

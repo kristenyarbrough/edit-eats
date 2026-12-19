@@ -105,6 +105,8 @@ class RecipeServiceTest {
         substitutionRequest.setUnit(Unit.G);
 
         ingredientRequest.setSubstitutions(List.of(substitutionRequest));
+        ingredientRequest.setAlternativeQuantity(new BigDecimal("2"));
+        ingredientRequest.setAlternativeUnit(Unit.OZ);
 
         request.setIngredients(List.of(ingredientRequest));
 
@@ -165,6 +167,8 @@ class RecipeServiceTest {
         assertAll("recipe ingredient",
                 () -> assertEquals(new BigDecimal("4"), savedIngredient.getQuantity()),
                 () -> assertEquals(Unit.EACH, savedIngredient.getUnit()),
+                () -> assertEquals(new BigDecimal("2"), savedIngredient.getAlternativeQuantity()),
+                () -> assertEquals(Unit.OZ, savedIngredient.getAlternativeUnit()),
                 () -> assertFalse(savedIngredient.getOptional()),
                 () -> assertEquals(ingredient, savedIngredient.getIngredient()),
                 () -> assertEquals(recipe, savedIngredient.getRecipe())
@@ -377,6 +381,8 @@ class RecipeServiceTest {
                         .ingredient(eggs)
                         .quantity(BigDecimal.ONE)
                         .unit(Unit.EACH)
+                        .alternativeQuantity(new BigDecimal("6"))
+                        .alternativeUnit(Unit.OZ)
                         .optional(false)
                         .section(null)
                         .substitutions(List.of(
@@ -394,6 +400,8 @@ class RecipeServiceTest {
                         .ingredient(salt)
                         .quantity(BigDecimal.ONE)
                         .unit(Unit.TSP)
+                        .alternativeQuantity(new BigDecimal("0.5"))
+                        .alternativeUnit(Unit.CUP)
                         .optional(false)
                         .section(garnishSection)
                         .build();
@@ -435,6 +443,10 @@ class RecipeServiceTest {
 
         assertEquals(1, response.getIngredients().size());
         assertEquals("Eggs", response.getIngredients().get(0).getIngredientName());
+        assertEquals(new BigDecimal("6"),
+                response.getIngredients().get(0).getAlternativeQuantity());
+        assertEquals(Unit.OZ,
+                response.getIngredients().get(0).getAlternativeUnit());
 
         assertEquals(1, response.getIngredients().get(0).getSubstitutions().size());
         assertEquals("Duck eggs", response.getIngredients().get(0).getSubstitutions().get(0).getName());
@@ -459,6 +471,10 @@ class RecipeServiceTest {
         assertEquals(1, garnishResponse.getIngredients().size());
 
         assertEquals("Salt", garnishResponse.getIngredients().get(0).getIngredientName());
+        assertEquals(new BigDecimal("0.5"),
+                garnishResponse.getIngredients().get(0).getAlternativeQuantity());
+        assertEquals(Unit.CUP,
+                garnishResponse.getIngredients().get(0).getAlternativeUnit());
 
         assertEquals(0, response.getInstructionSections().size());
 
@@ -2022,6 +2038,9 @@ class RecipeServiceTest {
         CreateRecipeIngredientRequest ingredientRequest =
                 createIngredientRequest(1L, "4", Unit.EACH);
 
+        ingredientRequest.setAlternativeQuantity(new BigDecimal("2"));
+        ingredientRequest.setAlternativeUnit(Unit.OZ);
+
         CreateRecipeIngredientSubstitutionRequest substitutionRequest =
                 new CreateRecipeIngredientSubstitutionRequest();
 
@@ -2066,6 +2085,11 @@ class RecipeServiceTest {
         verify(recipeIngredientRepository).save(ingredientCaptor.capture());
 
         RecipeIngredient updatedIngredient = ingredientCaptor.getValue();
+
+        assertAll("updated ingredient measurements",
+                () -> assertEquals(new BigDecimal("2"), updatedIngredient.getAlternativeQuantity()),
+                () -> assertEquals(Unit.OZ, updatedIngredient.getAlternativeUnit())
+        );
 
         assertEquals(1, updatedIngredient.getSubstitutions().size());
 
@@ -2844,10 +2868,14 @@ class RecipeServiceTest {
         CreateRecipeIngredientSectionRequest section = new CreateRecipeIngredientSectionRequest();
 
         section.setName("Main");
-        section.setIngredients(List.of(createIngredientRequest(1L, "4", Unit.EACH)));
 
         CreateRecipeIngredientRequest ingredientRequest =
                 createIngredientRequest(1L, "4", Unit.EACH);
+
+        ingredientRequest.setAlternativeQuantity(new BigDecimal("2"));
+        ingredientRequest.setAlternativeUnit(Unit.OZ);
+
+        section.setIngredients(List.of(ingredientRequest));
 
         CreateRecipeIngredientSubstitutionRequest substitutionRequest =
                 new CreateRecipeIngredientSubstitutionRequest();

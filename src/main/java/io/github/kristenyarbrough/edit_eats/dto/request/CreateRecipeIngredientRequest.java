@@ -24,6 +24,11 @@ public class CreateRecipeIngredientRequest {
 
     private Unit unit;
 
+    @DecimalMin(value = ValidationConstants.MIN_RECIPE_QUANTITY)
+    private BigDecimal alternativeQuantity;
+
+    private Unit alternativeUnit;
+
     private String preparation;
 
     private String note;

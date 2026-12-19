@@ -34,6 +34,12 @@ public class RecipeIngredient {
     @Enumerated(EnumType.STRING)
     private Unit unit;
 
+    @Column(precision = 10, scale = 4)
+    private BigDecimal alternativeQuantity;
+
+    @Enumerated(EnumType.STRING)
+    private Unit alternativeUnit;
+
     private String preparation;
 
     private String note;

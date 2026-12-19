@@ -753,6 +753,41 @@ class RecipeImportServiceTest {
     }
 
     @Test
+    void shouldParseAlternativeIngredientMeasurements() {
+
+        ImportedRecipe result = recipeImportService.importRecipeFromText("""
+                Bacon Pasta
+                
+                Ingredients:
+                180g (6oz) bacon
+                2.5 cups (625ml) chicken stock
+                
+                Method:
+                Cook the bacon.
+                Add the chicken stock.
+                """);
+
+        assertEquals(2, result.getIngredients().size());
+
+        ImportedIngredient bacon = result.getIngredients().get(0);
+
+        assertEquals("bacon", bacon.getName());
+        assertEquals(0, new BigDecimal("180").compareTo(bacon.getQuantity()));
+        assertEquals(Unit.G, bacon.getUnit());
+        assertEquals(0, new BigDecimal("6").compareTo(bacon.getAlternativeQuantity()));
+        assertEquals(Unit.OZ, bacon.getAlternativeUnit());
+
+        ImportedIngredient stock = result.getIngredients().get(1);
+
+        assertEquals("chicken stock", stock.getName());
+        assertEquals(0, new BigDecimal("2.5").compareTo(stock.getQuantity()));
+        assertEquals(Unit.CUP, stock.getUnit());
+        assertEquals(0, new BigDecimal("625").compareTo(stock.getAlternativeQuantity()));
+        assertEquals(Unit.ML, stock.getAlternativeUnit());
+
+    }
+
+    @Test
     void shouldRecogniseQuantityWithoutUnit() {
 
         ImportedRecipe result = recipeImportService.importRecipeFromText("""

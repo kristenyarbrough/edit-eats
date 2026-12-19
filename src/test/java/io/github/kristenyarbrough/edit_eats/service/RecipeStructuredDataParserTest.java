@@ -1521,4 +1521,42 @@ class RecipeStructuredDataParserTest {
 
     }
 
+    @Test
+    void shouldParseAlternativeMeasurementsInIngredientSection() {
+
+        String json = """
+                {
+                    "@type": "Recipe",
+                    "name": "Test Recipe",
+                    "recipeIngredient": [
+                        {
+                            "@type": "ItemList",
+                            "name": "For the sauce",
+                            "itemListElement": [
+                                "180g (6oz) bacon"
+                            ]
+                        }
+                    ]
+                }
+                """;
+
+        ImportedRecipe result = parser.parse(json);
+
+        assertEquals(1, result.getIngredientSections().size());
+
+        ImportedIngredientSection section = result.getIngredientSections().get(0);
+
+        assertEquals("For the sauce", section.getName());
+        assertEquals(1, section.getIngredients().size());
+
+        ImportedIngredient ingredient = section.getIngredients().get(0);
+
+        assertEquals("bacon", ingredient.getName());
+        assertEquals(new BigDecimal("180"), ingredient.getQuantity());
+        assertEquals(Unit.G, ingredient.getUnit());
+        assertEquals(new BigDecimal("6"), ingredient.getAlternativeQuantity());
+        assertEquals(Unit.OZ, ingredient.getAlternativeUnit());
+
+    }
+
 }
