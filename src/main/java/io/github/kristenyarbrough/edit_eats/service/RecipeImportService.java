@@ -56,7 +56,7 @@ public class RecipeImportService {
 
                 if (recipe.getName() != null) {
 
-                    ImportedRecipe convertedRecipe = convertStructuredRecipe(recipe, url);
+                    ImportedRecipe convertedRecipe = convertStructuredRecipe(recipe, url, document);
 
                     validateImportedRecipe(convertedRecipe);
 
@@ -556,7 +556,11 @@ public class RecipeImportService {
 
     }
 
-    private ImportedRecipe convertStructuredRecipe(ImportedRecipe recipe, String sourceUrl) {
+    private ImportedRecipe convertStructuredRecipe(
+            ImportedRecipe recipe,
+            String sourceUrl,
+            Document document
+    ) {
 
         Integer prepMinutes = recipe.getPrepMinutes();
         Integer cookMinutes = recipe.getCookMinutes();
@@ -585,6 +589,11 @@ public class RecipeImportService {
 
         }
 
+        List<ImportedIngredientSection> ingredientSections =
+                recipe.getIngredientSections().isEmpty()
+                        ? parseHtmlIngredientSections(document)
+                        : recipe.getIngredientSections();
+
         return ImportedRecipe.builder()
                 .name(recipe.getName())
                 .prepMinutes(prepMinutes)
@@ -597,7 +606,7 @@ public class RecipeImportService {
                 .imageUrl(recipe.getImageUrl())
                 .sourceUrl(sourceUrl)
                 .ingredients(recipe.getIngredients())
-                .ingredientSections(recipe.getIngredientSections())
+                .ingredientSections(ingredientSections)
                 .steps(recipe.getSteps())
                 .instructionSections(recipe.getInstructionSections())
                 .build();
@@ -609,8 +618,7 @@ public class RecipeImportService {
         boolean hasIngredients =
                 (recipe.getIngredients() != null
                     && !recipe.getIngredients().isEmpty())
-                || (recipe.getIngredientSections() != null
-                    && !recipe.getIngredientSections().isEmpty());
+                || hasIngredients(recipe.getIngredientSections());
 
         boolean hasSteps =
                 (recipe.getSteps() != null
@@ -633,6 +641,35 @@ public class RecipeImportService {
             );
 
         }
+
+    }
+
+    private boolean hasIngredients(List<ImportedIngredientSection> sections) {
+
+        if (sections == null) {
+
+            return false;
+
+        }
+
+        for (ImportedIngredientSection section : sections) {
+
+            if (section.getIngredients() != null
+                    && !section.getIngredients().isEmpty()) {
+
+                return true;
+
+            }
+
+            if (hasIngredients(section.getSections())) {
+
+                return true;
+
+            }
+
+        }
+
+        return false;
 
     }
 
@@ -698,6 +735,59 @@ public class RecipeImportService {
                         .toList()
                 )
                 .build();
+
+    }
+
+    private List<ImportedIngredient> parseHtmlIngredientGroup(Element group) {
+
+        List<ImportedIngredient> ingredients = new ArrayList<>();
+
+        for (Element element : group.select(".wprm-recipe-ingredient")) {
+
+            String ingredientText = element.text()
+                    .replaceFirst("^▢\\s*", "")
+                    .trim();
+
+            if (!ingredientText.isEmpty()) {
+
+                ingredients.add(parseIngredient(ingredientText));
+
+            }
+
+        }
+
+        return ingredients;
+
+    }
+
+    private List<ImportedIngredientSection> parseHtmlIngredientSections(Document document) {
+
+        List<ImportedIngredientSection> sections = new ArrayList<>();
+
+        Elements groups = document.select(".wprm-recipe-ingredient-group");
+
+        for (Element group : groups) {
+
+            Element heading = group.selectFirst(".wprm-recipe-ingredient-group-name");
+
+            // Ignore groups without a heading
+            if (heading == null) {
+
+                continue;
+
+            }
+
+            ImportedIngredientSection section = ImportedIngredientSection.builder()
+                    .name(heading.text().trim())
+                    .ingredients(parseHtmlIngredientGroup(group))
+                    .sections(new ArrayList<>())
+                    .build();
+
+            sections.add(section);
+
+        }
+
+        return sections;
 
     }
 

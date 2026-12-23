@@ -565,7 +565,7 @@ function IngredientEditor({
                         <div key={index} className="substitution-row">
                             <input
                                 type="text"
-                                value={substitution.name || ''}
+                                value={substitution.name ?? substitution.ingredientName ?? ''}
                                 placeholder="Substitute ingredient"
                                 onChange={(event) =>
                                     updateSubstitution(index, 'name', event.target.value)

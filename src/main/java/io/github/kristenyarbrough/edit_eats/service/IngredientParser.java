@@ -110,11 +110,11 @@ public class IngredientParser {
     );
 
     private static final Pattern PREPARATION_NOTE_PATTERN = Pattern.compile(
-            "^(.*?)\\s*\\(([^()]*)\\)\\s*$"
+            "^(.*?)\\s*\\((.*)\\)\\s*$"
     );
 
     private static final Pattern LEADING_PREPARATION_PATTERN = Pattern.compile(
-            "^(beaten)\\s+(.+?)\\s+(to glaze)$",
+            "^(chopped|beaten)\\s+(.+?)(?:\\s+(to glaze))?$",
             Pattern.CASE_INSENSITIVE
     );
 
@@ -156,7 +156,7 @@ public class IngredientParser {
         }
 
         // Ingredient substitution: andouille or smoked sausage or chorizo
-        String[] ingredientOptions = value.trim().split("(?i)(?<!with)\\s+or\\s+", 0);
+        String[] ingredientOptions = value.trim().split("(?i)(?<!with)\\s+(?:\\(\\s*)?or\\s+", 0);
 
         if (ingredientOptions.length > 1) {
 
@@ -177,7 +177,25 @@ public class IngredientParser {
 
             for (int i = 1; i < ingredientOptions.length; i++) {
 
-                List<ImportedIngredient> alternatives = parseIngredientText(ingredientOptions[i].trim());
+                String alternativeText = ingredientOptions[i].trim();
+
+                if (alternativeText.endsWith(")") && !alternativeText.contains("(Note")) {
+
+                    alternativeText = alternativeText.substring(0, alternativeText.length() - 1).trim();
+
+                }
+
+                Matcher wrapperMatcher = PREPARATION_WRAPPER_PATTERN.matcher(alternativeText);
+
+                if (wrapperMatcher.matches()) {
+
+                    alternativeText = wrapperMatcher.group(1).trim()
+                            + ", "
+                            + wrapperMatcher.group(2).trim();
+
+                }
+
+                List<ImportedIngredient> alternatives = parseIngredientText(alternativeText);
 
                 for (ImportedIngredient alternative : alternatives) {
 
@@ -188,6 +206,18 @@ public class IngredientParser {
                             .preparation(alternative.getPreparation())
                             .note(alternative.getNote())
                             .build());
+
+                    if (alternative.getPreparation() != null) {
+
+                        mainIngredient.setPreparation(alternative.getPreparation());
+
+                    }
+
+                    if (alternative.getNote() != null) {
+
+                        mainIngredient.setNote(alternative.getNote());
+
+                    }
 
                 }
 
@@ -687,7 +717,29 @@ public class IngredientParser {
             String cleanedName
     ) {
 
-        int commaIndex = cleanedName.indexOf(',');
+        int commaIndex = -1;
+        int parenthesisDepth = 0;
+
+        for (int i = 0; i < cleanedName.length(); i++) {
+
+            char character = cleanedName.charAt(i);
+
+            if (character == '(') {
+
+                parenthesisDepth++;
+
+            } else if (character == ')') {
+
+                parenthesisDepth--;
+
+            } else if (character == ',' && parenthesisDepth == 0) {
+
+                commaIndex = i;
+                break;
+
+            }
+
+        }
 
         if (commaIndex < 0) {
 
@@ -697,6 +749,12 @@ public class IngredientParser {
 
         String ingredientName = cleanedName.substring(0, commaIndex).trim();
         String detail = cleanedName.substring(commaIndex + 1).trim();
+
+        while (detail.startsWith(",")) {
+
+            detail = detail.substring(1).trim();
+
+        }
 
         Matcher preparationMatcher = PREPARATION_PATTERN.matcher(detail);
 
@@ -757,6 +815,12 @@ public class IngredientParser {
         cleanedName = parenthesisMatcher.group(1).trim();
         String detail = parenthesisMatcher.group(2).trim();
 
+        while (detail.startsWith(",")) {
+
+            detail = detail.substring(1).trim();
+
+        }
+
         if (cleanedName.toLowerCase().startsWith("squeeze ")) {
 
             ingredient.setName(
@@ -791,7 +855,9 @@ public class IngredientParser {
 
         ingredient.setName(matcher.group(2).trim());
         ingredient.setPreparation(matcher.group(1).trim());
-        ingredient.setNote(matcher.group(3).trim());
+        if (matcher.group(3) != null) {
+            ingredient.setNote(matcher.group(3).trim());
+        }
         return true;
 
     }

@@ -239,6 +239,9 @@ Relationships:
   - [ ] Recipes
     - [x] Import a text recipe
     - [x] Import a recipe from URL
+      - [ ] Add substitution ingredient matcher?
+      - [ ] Import notes to a recipe
+      - 
     - [ ] Add a recipe from scratch
     - [ ] Import from an image of a recipe (e.g. cookbook)
     - [ ] Import from instagram

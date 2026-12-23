@@ -120,6 +120,24 @@ class IngredientParserTest {
     }
 
     @Test
+    void shouldParseIngredientSubstitutionWithPreparationAndNote() {
+
+        List<ImportedIngredient> result =
+                ingredientParser.parseIngredientText(
+                        "andouille or smoked sausage (, sliced 0.5cm thick (Note 1))"
+                );
+
+        ImportedIngredient ingredient = result.get(0);
+        ImportedIngredientSubstitution substitution = ingredient.getSubstitutions().get(0);
+
+        assertEquals("andouille", ingredient.getName());
+        assertEquals("sliced 0.5cm thick (Note 1)", ingredient.getPreparation());
+
+        assertEquals("smoked sausage", substitution.getName());
+
+    }
+
+    @Test
     void shouldParseQuantifiedIngredientSubstitution() {
 
         List<ImportedIngredient> result =
@@ -441,6 +459,26 @@ class IngredientParserTest {
         assertEquals("bacon", ingredients.get(0).getName());
         assertEquals("chopped", ingredients.get(0).getPreparation());
         assertEquals("preferably SMOKED", ingredients.get(0).getNote());
+
+    }
+
+    @Test
+    void shouldNotParseOrWithinPreparationSubstitution() {
+
+        List<ImportedIngredient> result =
+                ingredientParser.parseIngredientText(
+                        "prawns/shrimp (raw, large, with or without tails)"
+                );
+
+        assertEquals(1, result.size());
+
+        ImportedIngredient ingredient = result.get(0);
+
+        assertEquals("prawns/shrimp", ingredient.getName());
+        assertTrue(
+                ingredient.getSubstitutions() == null
+                        || ingredient.getSubstitutions().isEmpty()
+        );
 
     }
 

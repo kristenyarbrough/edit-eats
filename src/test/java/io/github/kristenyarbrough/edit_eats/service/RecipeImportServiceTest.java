@@ -1304,7 +1304,39 @@ class RecipeImportServiceTest {
 
         // Main ingredient
         assertEquals("fresh thyme", ingredient.getName());
-        assertEquals(0, new BigDecimal("2").compareTo(ingredient.getQuantity()));
+        assertEquals(new BigDecimal("2"), ingredient.getQuantity());
+        assertEquals(Unit.TSP, ingredient.getUnit());
+
+        // Alternative ingredient
+        assertEquals(1, ingredient.getSubstitutions().size());
+
+        ImportedIngredientSubstitution substitution = ingredient.getSubstitutions().get(0);
+
+        assertEquals("dried thyme", substitution.getName());
+        assertEquals(new BigDecimal("1"), substitution.getQuantity());
+        assertEquals(Unit.TSP, substitution.getUnit());
+        
+    }
+
+    @Test
+    void shouldParseIngredientSubstitutionWithParenthesisAndPreparation() {
+
+        ImportedRecipe result = recipeImportService.importRecipeFromText("""
+                Herbed Chicken
+                
+                Ingredients:
+                2 tsp chopped fresh thyme (or 1 tsp dried thyme)
+                
+                Method:
+                Cook the chicken.
+                """);
+
+        ImportedIngredient ingredient = result.getIngredients().get(0);
+
+        // Main ingredient
+        assertEquals("fresh thyme", ingredient.getName());
+        assertEquals("chopped", ingredient.getPreparation());
+        assertEquals(new BigDecimal("2"), ingredient.getQuantity());
         assertEquals(Unit.TSP, ingredient.getUnit());
 
         // Alternative ingredient
@@ -1315,8 +1347,9 @@ class RecipeImportServiceTest {
         assertEquals("dried thyme", substitution.getName());
         assertEquals(0, new BigDecimal("1").compareTo(substitution.getQuantity()));
         assertEquals(Unit.TSP, substitution.getUnit());
-        
+
     }
+
 
     @Test
     void shouldParseMultipleIngredientSubstitutions() {
