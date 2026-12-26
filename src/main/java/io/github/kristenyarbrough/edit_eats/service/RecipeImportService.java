@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -594,6 +595,19 @@ public class RecipeImportService {
                         ? parseHtmlIngredientSections(document)
                         : recipe.getIngredientSections();
 
+        List<ImportedIngredient> topLevelIngredients =
+                new ArrayList<>(recipe.getIngredients());
+
+        ingredientSections.forEach(section ->
+                topLevelIngredients.removeIf(ingredient ->
+                        section.getIngredients().stream().anyMatch(sectionIngredient ->
+                                ingredient.getName().equalsIgnoreCase(sectionIngredient.getName())
+                                        && Objects.equals(ingredient.getQuantity(), sectionIngredient.getQuantity())
+                                        && Objects.equals(ingredient.getUnit(), sectionIngredient.getUnit())
+                        )
+                )
+        );
+
         return ImportedRecipe.builder()
                 .name(recipe.getName())
                 .prepMinutes(prepMinutes)
@@ -605,7 +619,7 @@ public class RecipeImportService {
                 .difficulty(recipe.getDifficulty())
                 .imageUrl(recipe.getImageUrl())
                 .sourceUrl(sourceUrl)
-                .ingredients(recipe.getIngredients())
+                .ingredients(topLevelIngredients)
                 .ingredientSections(ingredientSections)
                 .steps(recipe.getSteps())
                 .instructionSections(recipe.getInstructionSections())

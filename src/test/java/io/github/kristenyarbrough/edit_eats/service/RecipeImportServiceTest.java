@@ -1350,7 +1350,6 @@ class RecipeImportServiceTest {
 
     }
 
-
     @Test
     void shouldParseMultipleIngredientSubstitutions() {
 
@@ -1496,7 +1495,7 @@ class RecipeImportServiceTest {
         assertEquals("chicken", resultChicken.getIngredients().get(0).getName());
         assertEquals(new BigDecimal("500"),
                 resultChicken.getIngredients().get(0).getQuantity());
-        assertEquals(Unit.G, result.getIngredients().get(0).getUnit());
+        assertTrue(result.getIngredients().isEmpty());
 
         ImportedIngredientSection resultSauce = result.getIngredientSections().get(1);
 

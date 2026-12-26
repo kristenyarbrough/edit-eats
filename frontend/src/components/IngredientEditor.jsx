@@ -48,7 +48,8 @@ function IngredientEditor({
 
     const hasInvalidSubstitution = showValidationErrors &&
         (ingredient.substitutions || []).some(
-            (substitution) => !substitution.name?.trim()
+            (substitution) =>
+             !(substitution.name ?? substitution.ingredientName)?.trim()
         )
 
     const updateField = (field, value) => {

@@ -36,6 +36,7 @@
         const difficultyRef = useRef(null)
         const ingredientsRef = useRef(null)
         const methodRef = useRef(null)
+        const pendingValidationScrollRef = useRef(null)
 
         const matchSectionIngredients = (sections, availableIngredients) =>
             sections.map((section) => ({
@@ -604,6 +605,8 @@
                             instructions,
                             ...remainingErrors
                         } = currentErrors
+
+                    return remainingErrors
                     })
                 }
 
@@ -764,7 +767,7 @@
                 optional: ingredient.optional,
 
                 substitutions: (ingredient.substitutions ?? []).map((substitution) => ({
-                    name: substitution.name,
+                    name: substitution.name ?? substitution.ingredientName,
                     quantity: substitution.quantity,
                     unit: substitution.unit,
                     preparation: substitution.preparation,
@@ -806,7 +809,7 @@
             const hasInvalidSubstitution = (ingredients = []) =>
                 ingredients.some((ingredient) =>
                     (ingredient.substitutions ?? []).some(
-                        (substitution) => !substitution.name?.trim()
+                        (substitution) => !(substitution.name ?? substitution.ingredientName)?.trim()
                     )
                 )
 
@@ -893,33 +896,16 @@
             if (hasMissingInstructions(editedRecipe)) {
                 errors.instructions = 'Please complete or remove empty steps.'}
 
+            pendingValidationScrollRef.current =
+                errors.servings ? servingsRef :
+                errors.difficulty ? difficultyRef :
+                errors.ingredients || errors.substitutions ? ingredientsRef :
+                errors.instructions ? methodRef :
+                null
+
             setValidationErrors(errors)
 
             if (Object.keys(errors).length > 0) {
-                if (errors.servings) {
-                    servingsRef.current?.scrollIntoView({
-                        behavior: 'smooth',
-                        block: 'center'
-                    })
-                    servingsRef.current?.focus()
-                } else if (errors.difficulty) {
-                    difficultyRef.current?.scrollIntoView({
-                        behavior: 'smooth',
-                        block: 'center'
-                    })
-                    difficultyRef.current?.focus()
-                } else if (errors.ingredients || errors.substitutions) {
-                    ingredientsRef.current?.scrollIntoView({
-                        behavior: 'smooth',
-                        block: 'center'
-                    })
-                } else if (errors.instructions) {
-                    methodRef.current?.scrollIntoView({
-                        behavior: 'smooth',
-                        block: 'center'
-                    })
-                }
-
                 return false
             }
 
@@ -951,7 +937,7 @@
                     optional: ingredient.optional,
 
                     substitutions: (ingredient.substitutions ?? []).map((substitution) => ({
-                        name: substitution.name,
+                        name: substitution.name ?? substitution.ingredientName,
                         quantity: substitution.quantity,
                         unit: substitution.unit,
                         preparation: substitution.preparation,
@@ -974,6 +960,24 @@
                 }))
             }
         }
+        useEffect(() => {
+            const targetRef = pendingValidationScrollRef.current
+
+            if (!targetRef?.current) {
+                return
+            }
+
+            targetRef.current.scrollIntoView({
+                behavior: 'smooth',
+                block: 'center'
+            })
+
+            if (targetRef === servingsRef || targetRef === difficultyRef) {
+                targetRef.current.focus()
+            }
+
+            pendingValidationScrollRef.current = null
+        }, [validationErrors])
 
         return (
             <div className="recipe-review">
@@ -1368,7 +1372,7 @@
                         ))}
                     </section>
 
-                    <section className="recipe-section">
+                    <section className="recipe-section" ref={methodRef}>
                         <h2>Method</h2>
 
                         {validationErrors.instructions && (
