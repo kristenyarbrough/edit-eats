@@ -93,7 +93,7 @@ public class RecipeService {
                     .build();
 
             recipeIngredient.setSubstitutions(
-                    buildSubstitutions(recipeIngredient, ingredientRequest.getSubstitutions())
+                    buildSubstitutions(recipeIngredient, ingredientRequest.getSubstitutions(), user)
             );
 
             recipeIngredients.add(recipeIngredient);
@@ -219,7 +219,8 @@ public class RecipeService {
                                 .substitutions(
                                         recipeIngredient.getSubstitutions().stream()
                                                 .map(substitution -> RecipeIngredientSubstitutionResponse.builder()
-                                                        .name(substitution.getName())
+                                                        .ingredientId(substitution.getIngredient().getId())
+                                                        .ingredientName(substitution.getIngredient().getName())
                                                         .quantity(substitution.getQuantity())
                                                         .unit(substitution.getUnit())
                                                         .preparation(substitution.getPreparation())
@@ -363,7 +364,7 @@ public class RecipeService {
                     .build();
 
             recipeIngredient.setSubstitutions(
-                    buildSubstitutions(recipeIngredient, ingredientRequest.getSubstitutions())
+                    buildSubstitutions(recipeIngredient, ingredientRequest.getSubstitutions(), user)
             );
 
             recipeIngredientRepository.save(recipeIngredient);
@@ -555,17 +556,30 @@ public class RecipeService {
 
     private List<RecipeIngredientSubstitution> buildSubstitutions(
             RecipeIngredient recipeIngredient,
-            List<CreateRecipeIngredientSubstitutionRequest> substitutionRequests) {
+            List<CreateRecipeIngredientSubstitutionRequest> substitutionRequests,
+            User user) {
 
         return substitutionRequests.stream()
-                .map(substitutionRequest -> RecipeIngredientSubstitution.builder()
-                        .recipeIngredient(recipeIngredient)
-                        .name(substitutionRequest.getName())
-                        .quantity(substitutionRequest.getQuantity())
-                        .unit(substitutionRequest.getUnit())
-                        .preparation(substitutionRequest.getPreparation())
-                        .note(substitutionRequest.getNote())
-                        .build())
+                .map(substitutionRequest -> {
+
+                    Ingredient ingredient = ingredientRepository.findByIdAndUserId(
+                            substitutionRequest.getIngredientId(),
+                            user.getId()
+                    ).orElseThrow(() -> new ResponseStatusException(
+                            HttpStatus.NOT_FOUND,
+                            "Substitution ingredient not found: "
+                                    + substitutionRequest.getIngredientId()
+                    ));
+
+                    return RecipeIngredientSubstitution.builder()
+                            .recipeIngredient(recipeIngredient)
+                            .ingredient(ingredient)
+                            .quantity(substitutionRequest.getQuantity())
+                            .unit(substitutionRequest.getUnit())
+                            .preparation(substitutionRequest.getPreparation())
+                            .note(substitutionRequest.getNote())
+                            .build();
+                })
                 .toList();
 
     }
@@ -615,7 +629,7 @@ public class RecipeService {
                         .build();
 
                 recipeIngredient.setSubstitutions(
-                        buildSubstitutions(recipeIngredient, ingredientRequest.getSubstitutions())
+                        buildSubstitutions(recipeIngredient, ingredientRequest.getSubstitutions(), user)
                 );
 
                 recipeIngredientRepository.save(recipeIngredient);
@@ -709,7 +723,8 @@ public class RecipeService {
                         .substitutions(
                                 recipeIngredient.getSubstitutions().stream()
                                         .map(substitution -> RecipeIngredientSubstitutionResponse.builder()
-                                                .name(substitution.getName())
+                                                .ingredientId(substitution.getIngredient().getId())
+                                                .ingredientName(substitution.getIngredient().getName())
                                                 .quantity(substitution.getQuantity())
                                                 .unit(substitution.getUnit())
                                                 .preparation(substitution.getPreparation())

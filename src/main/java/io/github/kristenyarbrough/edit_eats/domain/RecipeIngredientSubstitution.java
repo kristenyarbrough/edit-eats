@@ -22,7 +22,9 @@ public class RecipeIngredientSubstitution {
     @JoinColumn(name = "recipe_ingredient_id")
     private RecipeIngredient recipeIngredient;
 
-    private String name;
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "ingredient_id")
+    private Ingredient ingredient;
 
     @Column(precision = 10, scale = 4)
     private BigDecimal quantity;

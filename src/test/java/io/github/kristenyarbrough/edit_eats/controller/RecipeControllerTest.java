@@ -366,13 +366,12 @@ class RecipeControllerTest {
     }
 
     @Test
-    void shouldReturn400WhenSubstitutionNameIsBlank() throws Exception {
+    void shouldReturn400WhenSubstitutionIngredientIdIsMissing() throws Exception {
 
         CreateRecipeRequest request = createRequest();
 
         CreateRecipeIngredientSubstitutionRequest substitution =
                 new CreateRecipeIngredientSubstitutionRequest();
-        substitution.setName("");
 
         CreateRecipeIngredientRequest ingredient = createIngredient();
         ingredient.setSubstitutions(List.of(substitution));
@@ -384,31 +383,12 @@ class RecipeControllerTest {
     }
 
     @Test
-    void shouldReturn400WhenSubstitutionNameIsWhiteSpace() throws Exception {
+    void shouldReturn400WhenNestedSubstitutionIngredientIdIsMissing() throws Exception {
 
         CreateRecipeRequest request = createRequest();
 
         CreateRecipeIngredientSubstitutionRequest substitution =
                 new CreateRecipeIngredientSubstitutionRequest();
-        substitution.setName(" ");
-
-        CreateRecipeIngredientRequest ingredient = createIngredient();
-        ingredient.setSubstitutions(List.of(substitution));
-
-        request.setIngredients(List.of(ingredient));
-
-        assertInvalidRequest(request);
-
-    }
-
-    @Test
-    void shouldReturn400WhenNestedSubstitutionNameIsBlank() throws Exception {
-
-        CreateRecipeRequest request = createRequest();
-
-        CreateRecipeIngredientSubstitutionRequest substitution =
-                new CreateRecipeIngredientSubstitutionRequest();
-        substitution.setName("");
 
         CreateRecipeIngredientRequest ingredient = createIngredient();
         ingredient.setSubstitutions(List.of(substitution));
@@ -425,13 +405,12 @@ class RecipeControllerTest {
     }
 
     @Test
-    void shouldReturn400WhenUpdateSubstitutionNameIsBlank() throws Exception {
+    void shouldReturn400WhenUpdateSubstitutionIngredientIdIsMissing() throws Exception {
 
         UpdateRecipeRequest request = updateValidRequest();
 
         CreateRecipeIngredientSubstitutionRequest substitution =
                 new CreateRecipeIngredientSubstitutionRequest();
-        substitution.setName("");
 
         CreateRecipeIngredientRequest ingredient = createIngredient();
         ingredient.setSubstitutions(List.of(substitution));

@@ -95,12 +95,18 @@ class RecipeServiceTest {
 
         Ingredient ingredient = createIngredient();
 
+        Ingredient substitutionIngredient = Ingredient.builder()
+                .id(2L)
+                .name("Smoked sausage")
+                .defaultUnit(Unit.G)
+                .build();
+
         CreateRecipeIngredientRequest ingredientRequest = createIngredientRequest();
 
         CreateRecipeIngredientSubstitutionRequest substitutionRequest =
                 new CreateRecipeIngredientSubstitutionRequest();
 
-        substitutionRequest.setName("Smoked sausage");
+        substitutionRequest.setIngredientId(2L);
         substitutionRequest.setQuantity(new BigDecimal("200"));
         substitutionRequest.setUnit(Unit.G);
 
@@ -118,6 +124,9 @@ class RecipeServiceTest {
 
         when(ingredientRepository.findByIdAndUserId(1L, user.getId()))
                 .thenReturn(Optional.of(ingredient));
+
+        when(ingredientRepository.findByIdAndUserId(2L, user.getId()))
+                .thenReturn(Optional.of(substitutionIngredient));
 
         when(recipeCategoryRepository.findById(1L))
                 .thenReturn(Optional.of(category));
@@ -158,7 +167,7 @@ class RecipeServiceTest {
         RecipeIngredientSubstitution savedSubstitution = savedIngredient.getSubstitutions().get(0);
 
         assertAll("recipe ingredient substitution",
-                () -> assertEquals("Smoked sausage", savedSubstitution.getName()),
+                () -> assertEquals(substitutionIngredient, savedSubstitution.getIngredient()),
                 () -> assertEquals(new BigDecimal("200"), savedSubstitution.getQuantity()),
                 () -> assertEquals(Unit.G, savedSubstitution.getUnit()),
                 () -> assertEquals(savedIngredient, savedSubstitution.getRecipeIngredient())
@@ -357,6 +366,11 @@ class RecipeServiceTest {
                 .name("Salt")
                 .build();
 
+        Ingredient duckEggs = Ingredient.builder()
+                .id(3L)
+                .name("Duck eggs")
+                .build();
+
         RecipeIngredientSection sauceSection =
                 RecipeIngredientSection.builder()
                         .id(1L)
@@ -387,7 +401,7 @@ class RecipeServiceTest {
                         .section(null)
                         .substitutions(List.of(
                                 RecipeIngredientSubstitution.builder()
-                                        .name("Duck eggs")
+                                        .ingredient(duckEggs)
                                         .quantity(BigDecimal.ONE)
                                         .unit(Unit.EACH)
                                         .build()
@@ -449,7 +463,8 @@ class RecipeServiceTest {
                 response.getIngredients().get(0).getAlternativeUnit());
 
         assertEquals(1, response.getIngredients().get(0).getSubstitutions().size());
-        assertEquals("Duck eggs", response.getIngredients().get(0).getSubstitutions().get(0).getName());
+        assertEquals("Duck eggs",
+                response.getIngredients().get(0).getSubstitutions().get(0).getIngredientName());
 
         assertEquals(1, response.getSteps().size());
         assertEquals("Prepare the ingredients.", response.getSteps().get(0).getInstruction());
@@ -2020,6 +2035,12 @@ class RecipeServiceTest {
 
         Ingredient ingredient = createIngredient();
 
+        Ingredient duckEggs = Ingredient.builder()
+                .id(2L)
+                .name("Duck eggs")
+                .defaultUnit(Unit.EACH)
+                .build();
+
         CreateRecipeStepRequest step = new CreateRecipeStepRequest();
         step.setInstruction("Crack the eggs into a bowl.");
 
@@ -2044,7 +2065,7 @@ class RecipeServiceTest {
         CreateRecipeIngredientSubstitutionRequest substitutionRequest =
                 new CreateRecipeIngredientSubstitutionRequest();
 
-        substitutionRequest.setName("Duck eggs");
+        substitutionRequest.setIngredientId(2L);
         substitutionRequest.setQuantity(BigDecimal.ONE);
         substitutionRequest.setUnit(Unit.EACH);
 
@@ -2056,6 +2077,9 @@ class RecipeServiceTest {
 
         when(ingredientRepository.findByIdAndUserId(1L, user.getId()))
                 .thenReturn(Optional.of(ingredient));
+
+        when(ingredientRepository.findByIdAndUserId(2L, user.getId()))
+                .thenReturn(Optional.of(duckEggs));
 
         when(recipeRepository.findByIdAndUserId(1L, user.getId()))
                 .thenReturn(Optional.of(recipe));
@@ -2096,7 +2120,7 @@ class RecipeServiceTest {
         RecipeIngredientSubstitution updatedSubstitution = updatedIngredient.getSubstitutions().get(0);
 
         assertAll("updated ingredient substitution",
-                () -> assertEquals("Duck eggs", updatedSubstitution.getName()),
+                () -> assertEquals(duckEggs, updatedSubstitution.getIngredient()),
                 () -> assertEquals(BigDecimal.ONE, updatedSubstitution.getQuantity()),
                 () -> assertEquals(Unit.EACH, updatedSubstitution.getUnit()),
                 () -> assertEquals(updatedIngredient, updatedSubstitution.getRecipeIngredient())
@@ -2860,6 +2884,12 @@ class RecipeServiceTest {
         Recipe recipe = createRecipe();
         Ingredient ingredient = createIngredient();
 
+        Ingredient duckEggs = Ingredient.builder()
+                .id(2L)
+                .name("Duck eggs")
+                .defaultUnit(Unit.EACH)
+                .build();
+
         UpdateRecipeRequest request = updateValidRequest();
 
         request.setIngredients(List.of());
@@ -2880,7 +2910,7 @@ class RecipeServiceTest {
         CreateRecipeIngredientSubstitutionRequest substitutionRequest =
                 new CreateRecipeIngredientSubstitutionRequest();
 
-        substitutionRequest.setName("Duck eggs");
+        substitutionRequest.setIngredientId(2L);
         substitutionRequest.setQuantity(BigDecimal.ONE);
         substitutionRequest.setUnit(Unit.EACH);
 
@@ -2895,6 +2925,9 @@ class RecipeServiceTest {
 
         when(ingredientRepository.findByIdAndUserId(1L, user.getId()))
                 .thenReturn(Optional.of(ingredient));
+
+        when(ingredientRepository.findByIdAndUserId(2L, user.getId()))
+                .thenReturn(Optional.of(duckEggs));
 
         mockSaveIngredientSectionRepository();
 
@@ -2921,7 +2954,7 @@ class RecipeServiceTest {
         RecipeIngredientSubstitution savedSubstitution = savedIngredient.getSubstitutions().get(0);
 
         assertAll("nested ingredient substitution",
-                () -> assertEquals("Duck eggs", savedSubstitution.getName()),
+                () -> assertEquals(duckEggs, savedSubstitution.getIngredient()),
                 () -> assertEquals(BigDecimal.ONE, savedSubstitution.getQuantity()),
                 () -> assertEquals(Unit.EACH, savedSubstitution.getUnit()),
                 () -> assertEquals(savedIngredient, savedSubstitution.getRecipeIngredient())

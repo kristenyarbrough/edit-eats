@@ -10,7 +10,9 @@ import java.math.BigDecimal;
 @Builder
 public class RecipeIngredientSubstitutionResponse {
 
-    private String name;
+    private Long ingredientId;
+
+    private String ingredientName;
 
     private BigDecimal quantity;
 
