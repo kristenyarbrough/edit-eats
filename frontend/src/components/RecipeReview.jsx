@@ -49,12 +49,29 @@
                             ingredient.ingredientName?.trim().toLowerCase()
                     )
 
-                    return matchingIngredient
+                    return {
+                        ...(matchingIngredient && !ingredient.ingredientId
                         ? {
                             ...ingredient,
                             ingredientId: matchingIngredient.id
                         }
-                        : ingredient
+                        : ingredient),
+
+                        substitutions: (ingredient.substitutions ?? []).map((substitution) => {
+                            const matchingSubstitution = availableIngredients.find(
+                                (availableIngredient) =>
+                                    availableIngredient.name.trim().toLowerCase() ===
+                                    (substitution.name ?? substitution.ingredientName)?.trim().toLowerCase()
+                            )
+
+                            return matchingSubstitution && !substitution.ingredientId
+                                ? {
+                                    ...substitution,
+                                    ingredientId: matchingSubstitution.id
+                                }
+                                : substitution
+                        })
+                    }
                 }),
 
                 sections: matchSectionIngredients(
@@ -767,6 +784,7 @@
                 optional: ingredient.optional,
 
                 substitutions: (ingredient.substitutions ?? []).map((substitution) => ({
+                    ingredientId: substitution.ingredientId,
                     name: substitution.name ?? substitution.ingredientName,
                     quantity: substitution.quantity,
                     unit: substitution.unit,
@@ -937,6 +955,7 @@
                     optional: ingredient.optional,
 
                     substitutions: (ingredient.substitutions ?? []).map((substitution) => ({
+                        ingredientId: substitution.ingredientId,
                         name: substitution.name ?? substitution.ingredientName,
                         quantity: substitution.quantity,
                         unit: substitution.unit,

@@ -37,7 +37,7 @@ function IngredientSection({ section, checkedIngredients, onIngredientCheck }) {
                                                         Instead: {' '}
                                                         {substitution.quantity != null && `${substitution.quantity} `}
                                                         {substitution.unit && `${substitution.unit.toLowerCase()} `}
-                                                        {substitution.name}
+                                                        {substitution.ingredientName}
                                                         {substitution.preparation && `, ${substitution.preparation}`}
                                                         {substitution.note && ` (${substitution.note})`}
                                                     </li>
@@ -267,7 +267,7 @@ function RecipeView({ recipe, onBack, onEdit, onDelete }) {
                                                             Instead: {' '}
                                                             {substitution.quantity != null && `${substitution.quantity} `}
                                                             {substitution.unit && `${substitution.unit.toLowerCase()} `}
-                                                            {substitution.name}
+                                                            {substitution.ingredientName}
                                                             {substitution.preparation && `, ${substitution.preparation}`}
                                                             {substitution.note && ` (${substitution.note})`}
                                                         </li>

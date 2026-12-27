@@ -1,19 +1,7 @@
 import { useState } from 'react'
 import { MoveUp, MoveDown, GripVertical } from 'lucide-react'
-
-const UNIT_OPTIONS = [
-    { value: "G", label: 'g' },
-    { value: "KG", label: 'kg' },
-    { value: "ML", label: 'ml' },
-    { value: "L", label: 'l' },
-    { value: "TSP", label: 'tsp' },
-    { value: "TBSP", label: 'tbsp' },
-    { value: "CUP", label: 'cup' },
-    { value: "OZ", label: 'oz' },
-    { value: "LB", label: 'lb' },
-    { value: "CLOVE", label: 'clove' },
-    { value: "EACH", label: 'each' }
-]
+import NewIngredientForm from './NewIngredientForm'
+import { UNIT_OPTIONS } from '../constants/unitOptions'
 
 function IngredientEditor({
     ingredient,
@@ -36,11 +24,8 @@ function IngredientEditor({
     isDragOver = false
 }) {
     const [creatingIngredient, setCreatingIngredient] = useState(false)
-    const [newIngredientName, setNewIngredientName] = useState('')
-    const [ingredientError, setIngredientError] = useState('')
-    const [creatingCategory, setCreatingCategory] = useState(false)
-    const [newCategoryName, setNewCategoryName] = useState('')
-    const [categoryError, setCategoryError] = useState('')
+    const [creatingSubstitutionIngredient, setCreatingSubstitutionIngredient] = useState(null)
+    const [newSubstitutionIngredientName, setNewSubstitutionIngredientName] = useState('')
     const isUnmatched = showValidationErrors && !ingredient.ingredientId && !creatingIngredient
     const [showSubstitutions, setShowSubstitutions] = useState(
         (ingredient.substitutions ?? []).length > 0
@@ -48,8 +33,7 @@ function IngredientEditor({
 
     const hasInvalidSubstitution = showValidationErrors &&
         (ingredient.substitutions || []).some(
-            (substitution) =>
-             !(substitution.name ?? substitution.ingredientName)?.trim()
+            (substitution) => !substitution.ingredientId
         )
 
     const updateField = (field, value) => {
@@ -252,7 +236,6 @@ function IngredientEditor({
                         const value = event.target.value
 
                         if (value === 'new') {
-                            setNewIngredientName(ingredient.ingredientName ?? '')
                             setCreatingIngredient(true)
                             updateField('ingredientId', null)
                             return
@@ -289,275 +272,18 @@ function IngredientEditor({
             )}
 
             {creatingIngredient && (
-                <div className="new-ingredient-form">
-                    <input
-                        type="text"
-                        className="new-ingredient-name"
-                        value={newIngredientName}
-                        onChange={(event) => {
-                            setNewIngredientName(event.target.value)
-                            setIngredientError('')
-                        }}
-                        placeholder="Ingredient name"
-                    />
-
-                    {ingredientError && (
-                        <p className="form-error ingredient-error">{ingredientError}</p>
-                    )}
-
-                    <select
-                        className={
-                            !(ingredient.defaultUnit ?? ingredient.unit)
-                                ? 'placeholder-selected'
-                                : ''
-                        }
-                        value={ingredient.defaultUnit ?? ingredient.unit ?? ''}
-                        onChange={(event) => {
-                            updateField(
-                                'defaultUnit',
-                                event.target.value || null
-                            )
-                            setIngredientError('')
-                        }}
-                    >
-                        <option value="" disabled>Unit</option>
-
-                        {UNIT_OPTIONS.map((unit) => (
-                            <option key={unit.value} value={unit.value}>
-                                {unit.label}
-                            </option>
-                        ))}
-                    </select>
-
-                    <select
-                        className={`ingredient-category-match-select ${
-                            !ingredient.ingredientCategoryId ? 'placeholder-selected' : ''
-                        }`}
-                        value={ingredient.ingredientCategoryId ?? ''}
-                        onChange={(event) => {
-                            const value = event.target.value
-
-                            if (value === 'new') {
-                                setCreatingCategory(true)
-                                setCategoryError('')
-                                return
-                            }
-
-                            setCreatingCategory(false)
-
-                            updateField(
-                                'ingredientCategoryId',
-                                value ? Number(value) : null
-                            )
-                            setIngredientError('')
-                        }}
-                    >
-                        <option value="" disabled>Ingredient category</option>
-
-                        {availableIngredientCategories.map((category) => (
-                            <option
-                                key={category.id}
-                                value={category.id}
-                            >
-                                {category.name}
-                            </option>
-                        ))}
-
-                        <option value="new">+ Create new category</option>
-                    </select>
-
-                    {creatingCategory && (
-                        <div className="new-category-form">
-                            <input
-                                type="text"
-                                value={newCategoryName}
-                                onChange={(event) => {
-                                    setNewCategoryName(event.target.value)
-                                    setCategoryError('')
-                                }}
-                                placeholder="New category name"
-                            />
-
-                            {categoryError && (
-                                <p className="form-error">{categoryError}</p>
-                            )}
-
-                            <div className="new-category-actions">
-                                <button
-                                    type="button"
-                                    onClick={async () => {
-                                        const name = newCategoryName.trim()
-
-                                        if (!name) {
-                                            setCategoryError('Please enter a category name.')
-                                            return
-                                        }
-
-                                        const existingCategory = availableIngredientCategories.find(
-                                            (category) =>
-                                                category.name.trim().toLowerCase() === name.toLowerCase()
-                                        )
-
-                                        if (existingCategory) {
-                                            setCategoryError('A category with this name already exists.')
-                                            return
-                                        }
-
-                                        try {
-                                            const response = await fetch('/api/ingredient-categories', {
-                                                method: 'POST',
-                                                headers: {
-                                                    'Content-Type': 'application/json',
-                                                },
-                                                body: JSON.stringify({ name }),
-                                            })
-
-                                            if (!response.ok) {
-                                                if (response.status >= 500) {
-                                                    throw new Error(
-                                                        `Something went wrong while creating the category. Please try
-                                                         again.`
-                                                    )
-                                                }
-
-                                                const errorText = await response.text()
-
-                                                try {
-                                                    const errorData = JSON.parse(errorText)
-
-                                                    throw new Error(
-                                                        errorData.message ||
-                                                        errorData.detail ||
-                                                        errorData.title ||
-                                                        `Could not create category (${response.status}). Please check
-                                                         the details.`
-                                                    )
-                                                } catch (error) {
-                                                    if (error instanceof SyntaxError) {
-                                                        throw new Error(
-                                                            errorText || `Failed to create category (${response.status})`
-                                                        )
-                                                    }
-
-                                                    throw error
-                                                }
-                                            }
-
-                                            const createdCategory = await response.json()
-
-                                            onIngredientCategoryCreated(createdCategory)
-                                            updateField('ingredientCategoryId', createdCategory.id)
-                                            setNewCategoryName('')
-                                            setCreatingCategory(false)
-                                            setCategoryError('')
-                                        } catch (error) {
-                                            console.error('Failed to create category:', error)
-                                            setCategoryError(error.message || 'Failed to create category.')
-                                        }
-                                    }}
-                                >
-                                    Create Category
-                                </button>
-
-                                <button
-                                    type="button"
-                                    onClick={() => setCreatingCategory(false)}
-                                >
-                                    Cancel
-                                </button>
-                            </div>
-                        </div>
-                    )}
-
-                    <button
-                        type="button"
-                        className="create-ingredient-button"
-                        onClick={async () => {
-                            const name = newIngredientName.trim()
-
-                            if (!name) {
-                                setIngredientError('Please enter an ingredient name.')
-                                return
-                            }
-
-                            const defaultUnit = ingredient.defaultUnit ?? ingredient.unit
-
-                            if (!defaultUnit) {
-                                setIngredientError('Please select a default unit.')
-                                return
-                            }
-
-                            if (!ingredient.ingredientCategoryId) {
-                                setIngredientError('Please select or create an ingredient category.')
-                                return
-                            }
-
-                            try {
-                                const response = await fetch('/api/ingredients', {
-                                    method: 'POST',
-                                    headers: {
-                                        'Content-Type': 'application/json',
-                                    },
-                                    body: JSON.stringify({
-                                        name,
-                                        defaultUnit,
-                                        ingredientCategoryId: ingredient.ingredientCategoryId
-                                    }),
-                                })
-
-                                if (!response.ok) {
-                                    if (response.status >= 500) {
-                                        throw new Error(
-                                            'Something went wrong while creating the ingredient. Please try again.'
-                                        )
-                                    }
-
-                                    const errorText = await response.text()
-
-                                    try {
-                                        const errorData = JSON.parse(errorText)
-
-                                        throw new Error(
-                                            errorData.message ||
-                                            errorData.detail ||
-                                            errorData.title ||
-                                            `Could not create ingredient (${response.status}). Please check the
-                                            details.`
-                                        )
-                                    } catch (error) {
-                                        if (error instanceof SyntaxError) {
-                                            throw new Error(
-                                                errorText || `Could not create ingredient (${response.status}).`
-                                            )
-                                        }
-
-                                        throw error
-                                    }
-                                }
-
-                                const createdIngredient = await response.json()
-
-                                onIngredientCreated(createdIngredient)
-                                updateField('ingredientId', createdIngredient.id)
-                                setCreatingIngredient(false)
-
-                            } catch (error) {
-                                console.error('Failed to create ingredient:', error)
-                                setIngredientError(error.message || 'Failed to create ingredient.')
-                            }
-                        }}
-                    >
-                        Create Ingredient
-                    </button>
-
-                    <button
-                        type="button"
-                        className="cancel-ingredient-button"
-                        onClick={() => setCreatingIngredient(false)}
-                    >
-                        Cancel
-                    </button>
-                </div>
+                <NewIngredientForm
+                    initialName={ingredient.ingredientName ?? ''}
+                    initialUnit={ingredient.defaultUnit ?? ingredient.unit ?? ''}
+                    availableIngredientCategories={availableIngredientCategories}
+                    onIngredientCreated={(createdIngredient) => {
+                        onIngredientCreated(createdIngredient)
+                        updateField('ingredientId', createdIngredient.id)
+                        setCreatingIngredient(false)
+                    }}
+                    onIngredientCategoryCreated={onIngredientCategoryCreated}
+                    onCancel={() => setCreatingIngredient(false)}
+                />
             )}
 
             {showSubstitutions && (
@@ -568,9 +294,9 @@ function IngredientEditor({
                                 type="text"
                                 value={substitution.name ?? substitution.ingredientName ?? ''}
                                 placeholder="Substitute ingredient"
-                                onChange={(event) =>
+                                onChange={(event) => {
                                     updateSubstitution(index, 'name', event.target.value)
-                                }
+                                }}
                             />
 
                             <input
@@ -620,6 +346,61 @@ function IngredientEditor({
                                 }
                             />
 
+                            <select
+                                className={`ingredient-match-select ${
+                                    !substitution.ingredientId ? 'placeholder-selected' : ''
+                                }`}
+                                value={substitution.ingredientId ?? ''}
+                                onChange={(event) => {
+                                    const value = event.target.value
+
+                                    if (value === 'new') {
+                                        setNewSubstitutionIngredientName(
+                                            substitution.name ?? substitution.ingredientName ?? ''
+                                        )
+                                        setCreatingSubstitutionIngredient(index)
+                                        updateSubstitution(index, 'ingredientId', null)
+                                        return
+                                    }
+
+                                    setCreatingSubstitutionIngredient(null)
+                                    updateSubstitution(
+                                        index,
+                                        'ingredientId',
+                                        value ? Number(value) : null
+                                    )
+                                }}
+                            >
+                                <option value="" disabled>Match ingredient</option>
+
+                                {availableIngredients.map((availableIngredient) => (
+                                    <option
+                                        key={availableIngredient.id}
+                                        value={availableIngredient.id}
+                                    >
+                                        {availableIngredient.name}
+                                    </option>
+                                ))}
+
+                                <option value="new">+ Create new ingredient</option>
+
+                            </select>
+
+                            {creatingSubstitutionIngredient === index && (
+                                <NewIngredientForm
+                                    initialName={newSubstitutionIngredientName}
+                                    initialUnit={substitution.defaultUnit ?? substitution.unit ?? ''}
+                                    availableIngredientCategories={availableIngredientCategories}
+                                    onIngredientCreated={(createdIngredient) => {
+                                        onIngredientCreated(createdIngredient)
+                                        updateSubstitution(index, 'ingredientId', createdIngredient.id)
+                                        setCreatingSubstitutionIngredient(null)
+                                    }}
+                                    onIngredientCategoryCreated={onIngredientCategoryCreated}
+                                    onCancel={() => setCreatingSubstitutionIngredient(null)}
+                                />
+                            )}
+
                             <button
                                 type="button"
                                 className="remove-ingredient-button remove-substitution-button"
@@ -649,6 +430,7 @@ function IngredientEditor({
                                 ...(ingredient.substitutions || []),
                                 {
                                     name: '',
+                                    ingredientId: null,
                                     quantity: null,
                                     unit: null,
                                     preparation: '',
