@@ -1,6 +1,7 @@
 package io.github.kristenyarbrough.edit_eats.dto.response;
 
 import io.github.kristenyarbrough.edit_eats.domain.Difficulty;
+import io.github.kristenyarbrough.edit_eats.dto.imported.ImportedRecipeNote;
 import lombok.Builder;
 import lombok.Data;
 
@@ -32,6 +33,8 @@ public class RecipeDraftResponse {
 
     private List<RecipeStepResponse> steps;
     private List<RecipeInstructionSectionResponse> instructionSections;
+
+    private List<ImportedRecipeNote> notes;
 
     private List<RecipeCategoryResponse> categories;
 

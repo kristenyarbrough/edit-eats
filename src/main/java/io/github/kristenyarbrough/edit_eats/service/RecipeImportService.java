@@ -4,6 +4,8 @@ import io.github.kristenyarbrough.edit_eats.dto.imported.*;
 import io.github.kristenyarbrough.edit_eats.dto.response.*;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
+import org.jsoup.nodes.Node;
+import org.jsoup.nodes.TextNode;
 import org.jsoup.select.Elements;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -27,6 +29,8 @@ public class RecipeImportService {
         try {
 
             Document document = pageFetcher.fetch(url);
+
+            Element notes = document.selectFirst(".wprm-recipe-notes");
 
             Elements structuredDataScripts =
                     document.select("script[type=application/ld+json]");
@@ -552,6 +556,7 @@ public class RecipeImportService {
                 .ingredientSections(ingredientSectionResponses)
                 .steps(stepResponses)
                 .instructionSections(instructionSectionResponses)
+                .notes(recipe.getNotes())
                 .categories(List.of())
                 .build();
 
@@ -608,6 +613,8 @@ public class RecipeImportService {
                 )
         );
 
+        List<ImportedRecipeNote> notes = parseHtmlRecipeNotes(document);
+
         return ImportedRecipe.builder()
                 .name(recipe.getName())
                 .prepMinutes(prepMinutes)
@@ -619,6 +626,7 @@ public class RecipeImportService {
                 .difficulty(recipe.getDifficulty())
                 .imageUrl(recipe.getImageUrl())
                 .sourceUrl(sourceUrl)
+                .notes(notes)
                 .ingredients(topLevelIngredients)
                 .ingredientSections(ingredientSections)
                 .steps(recipe.getSteps())
@@ -802,6 +810,158 @@ public class RecipeImportService {
         }
 
         return sections;
+
+    }
+
+    private List<ImportedRecipeNote> parseHtmlRecipeNotes(Document document) {
+
+        List<ImportedRecipeNote> notes = new ArrayList<>();
+
+        Element notesElement = document.selectFirst(".wprm-recipe-notes");
+
+        if (notesElement == null) {
+
+            return notes;
+
+        }
+
+        ImportedRecipeNote currentNote = null;
+
+        for (Element paragraph : notesElement.select("span[style*=display: block]")) {
+
+            List<ImportedRecipeNoteSegment> segments = new ArrayList<>();
+
+            for (Node child : paragraph.childNodes()) {
+
+                parseNoteNode(child, segments, false, false, null);
+
+            }
+
+            cleanNoteSegments(segments);
+
+            if (segments.isEmpty()) {
+
+                continue;
+
+            }
+
+            Matcher matcher = Pattern.compile("^\\s*(\\d+)\\.\\s*")
+                    .matcher(segments.get(0).getText());
+
+            if (matcher.find()) {
+
+                currentNote = ImportedRecipeNote.builder()
+                        .number(Integer.valueOf(matcher.group(1)))
+                        .content(new ArrayList<>())
+                        .build();
+
+                notes.add(currentNote);
+
+                segments.get(0).setText(
+                        segments.get(0).getText().substring(matcher.end())
+                );
+
+            }
+
+            if (currentNote != null) {
+
+                if (!currentNote.getContent().isEmpty()) {
+
+                    currentNote.getContent().add(
+                            ImportedRecipeNoteSegment.builder()
+                                    .text("\n\n")
+                                    .build()
+                    );
+
+                }
+
+                currentNote.getContent().addAll(segments);
+
+            }
+
+        }
+
+        return notes;
+
+    }
+
+    private void parseNoteNode(
+            Node node,
+            List<ImportedRecipeNoteSegment> segments,
+            boolean bold,
+            boolean italic,
+            String linkUrl
+    ) {
+
+        if (node instanceof TextNode textNode) {
+
+            String text = textNode.getWholeText()
+                    .replace('\u00a0', ' ');
+
+            if (!text.isEmpty()) {
+
+                segments.add(ImportedRecipeNoteSegment.builder()
+                        .text(text)
+                        .bold(bold ? true : null)
+                        .italic(italic ? true : null)
+                        .linkUrl(linkUrl)
+                        .build());
+
+            }
+
+            return;
+
+        }
+
+        if (!(node instanceof Element element)) {
+
+            return;
+
+        }
+
+        if (element.normalName().equals("br")) {
+
+            segments.add(ImportedRecipeNoteSegment.builder()
+                    .text("\n")
+                    .build());
+
+            return;
+
+        }
+
+        boolean childBold = bold || element.normalName().equals("strong")
+                || element.normalName().equals("b");
+
+        boolean childItalic = italic || element.normalName().equals("em")
+                || element.normalName().equals("i");
+
+        String childLink = element.normalName().equals("a")
+                ? element.absUrl("href")
+                : linkUrl;
+
+        for (Node child : element.childNodes()) {
+
+            parseNoteNode(child, segments, childBold, childItalic, childLink);
+
+        }
+
+    }
+
+    private void cleanNoteSegments(List<ImportedRecipeNoteSegment> segments) {
+
+        for (ImportedRecipeNoteSegment segment : segments) {
+
+            String text = segment.getText()
+                    .replace('\u00a0', ' ')
+                    .replaceAll("[ \t]+", " ")
+                    .replaceAll(" *\n *", "\n")
+                    .trim();
+
+            segment.setText(text);
+
+        }
+
+        segments.removeIf(segment -> segment.getText().isEmpty());
 
     }
 

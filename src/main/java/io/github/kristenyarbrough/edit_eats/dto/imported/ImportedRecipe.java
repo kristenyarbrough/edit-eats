@@ -23,6 +23,9 @@ public class ImportedRecipe {
     private String sourceUrl;
 
     @Builder.Default
+    private List<ImportedRecipeNote> notes = new ArrayList<>();
+
+    @Builder.Default
     private List<ImportedIngredient> ingredients = new ArrayList<>();
 
     @Builder.Default

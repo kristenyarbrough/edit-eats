@@ -8,7 +8,6 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -557,26 +556,6 @@ public class RecipeStructuredDataParser {
         return type != null
                 && type.isTextual()
                 && "HowToStep".equalsIgnoreCase(type.asText());
-
-    }
-
-    private BigDecimal parseIngredientQuantity(JsonNode node) {
-
-        if (node == null || node.isMissingNode() || node.isNull()) {
-
-            return null;
-
-        }
-
-        try {
-
-            return new BigDecimal(node.asText());
-
-        } catch (NumberFormatException e) {
-
-            return null;
-
-        }
 
     }
 
