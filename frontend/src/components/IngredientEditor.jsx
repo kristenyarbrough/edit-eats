@@ -418,7 +418,7 @@ function IngredientEditor({
 
                     {hasInvalidSubstitution && (
                         <p className="form-error">
-                            Each substitution must have a name.
+                            Select an existing ingredient for the substitution or create one.
                         </p>
                     )}
 

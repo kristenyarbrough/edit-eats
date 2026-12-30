@@ -55,4 +55,7 @@ public class UpdateRecipeRequest {
     @Valid
     private List<CreateRecipeCategoryRequest> categories = new ArrayList<>();
 
+    @Valid
+    private List<CreateRecipeNoteRequest> notes = new ArrayList<>();
+
 }

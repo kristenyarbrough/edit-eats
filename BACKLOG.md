@@ -240,12 +240,15 @@ Relationships:
     - [x] Import a text recipe
     - [x] Import a recipe from URL
       - [x] Add substitution ingredient matcher
-      - [ ] Import notes to a recipe
+      - [x] Import notes to a recipe
+      - [ ] Add alternative name for ingredient?
+      - [ ] Better search (find closest match of ingredient)
       - [ ] Start with cursor in import field
       - [ ] Clear recipe url once recipe is saved
       - [ ] Improve error messaging when an ingredient already exists:
         - currently: 'Could not create ingredient (500).'
       - [ ] Save recipe error is not centred
+      - [ ] Incorporate ingredient quantities into method (with switch)
     - [ ] Add a recipe from scratch
     - [ ] Import from an image of a recipe (e.g. cookbook)
     - [ ] Import from instagram

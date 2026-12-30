@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "recipe")
@@ -36,6 +38,14 @@ public class Recipe {
 
     private String sourceUrl;
     private String imageUrl;
+
+    @OneToMany(
+            mappedBy = "recipe",
+            cascade = CascadeType.ALL,
+            orphanRemoval = true
+    )
+    @Builder.Default
+    private List<RecipeNote> notes = new ArrayList<>();
 
     @Lob
     private String storageInstructions;

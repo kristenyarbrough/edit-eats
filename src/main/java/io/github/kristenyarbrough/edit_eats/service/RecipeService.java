@@ -151,6 +151,8 @@ public class RecipeService {
 
         }
 
+        recipe.setNotes(buildNotes(recipe, request.getNotes()));
+
         // Save after all validation has passed
         recipe = recipeRepository.save(recipe);
 
@@ -179,6 +181,7 @@ public class RecipeService {
 
     }
 
+    @Transactional(readOnly = true)
     public RecipeResponse getRecipe(Long recipeId) {
 
         User user = userRepository.findByUsername("development-user")
@@ -254,6 +257,26 @@ public class RecipeService {
                                 .build())
                         .toList();
 
+        List<RecipeNoteResponse> noteResponses =
+                recipe.getNotes().stream()
+                        .sorted(Comparator.comparing(RecipeNote::getDisplayOrder))
+                        .map(note -> RecipeNoteResponse.builder()
+                                .number(note.getNumber())
+                                .content(
+                                        note.getContent().stream()
+                                                .sorted(Comparator.comparing(
+                                                        RecipeNoteSegment::getDisplayOrder))
+                                                .map(segment -> RecipeNoteSegmentResponse.builder()
+                                                        .text(segment.getText())
+                                                        .bold(segment.getBold())
+                                                        .italic(segment.getItalic())
+                                                        .linkUrl(segment.getLinkUrl())
+                                                        .build())
+                                                .toList()
+                                )
+                                .build())
+                        .toList();
+
         return RecipeResponse.builder()
                 .id(recipe.getId())
                 .name(recipe.getName())
@@ -277,6 +300,7 @@ public class RecipeService {
                 .steps(stepResponses)
                 .instructionSections(instructionSectionResponses)
                 .categories(categoryResponses)
+                .notes(noteResponses)
                 .build();
     }
 
@@ -452,6 +476,9 @@ public class RecipeService {
             recipeCategoryAssignmentRepository.save(assignment);
 
         }
+
+        recipe.getNotes().clear();
+        recipe.getNotes().addAll(buildNotes(recipe, request.getNotes()));
 
         return recipeRepository.save(recipe);
 
@@ -787,6 +814,55 @@ public class RecipeService {
                 .steps(sectionSteps)
                 .sections(childSections)
                 .build();
+
+    }
+
+    private List<RecipeNote> buildNotes(
+            Recipe recipe,
+            List<CreateRecipeNoteRequest> noteRequests) {
+
+        if (noteRequests == null) {
+
+            return new ArrayList<>();
+
+        }
+
+        List<RecipeNote> notes = new ArrayList<>();
+
+        for (int i = 0; i < noteRequests.size(); i++) {
+
+            CreateRecipeNoteRequest noteRequest = noteRequests.get(i);
+
+            RecipeNote note = RecipeNote.builder()
+                    .recipe(recipe)
+                    .number(noteRequest.getNumber())
+                    .displayOrder(i)
+                    .build();
+
+            List<RecipeNoteSegment> segments = new ArrayList<>();
+
+            for (int j = 0; j < noteRequest.getContent().size(); j++) {
+
+                CreateRecipeNoteSegmentRequest segmentRequest =
+                        noteRequest.getContent().get(j);
+
+                segments.add(RecipeNoteSegment.builder()
+                        .recipeNote(note)
+                        .text(segmentRequest.getText())
+                        .bold(segmentRequest.getBold() != null && segmentRequest.getBold())
+                        .italic(segmentRequest.getItalic() != null && segmentRequest.getItalic())
+                        .linkUrl(segmentRequest.getLinkUrl())
+                        .displayOrder(j)
+                        .build());
+
+            }
+
+            note.setContent(segments);
+            notes.add(note);
+
+        }
+
+        return notes;
 
     }
 

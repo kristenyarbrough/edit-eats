@@ -1,7 +1,9 @@
 import { useState, useRef, useEffect } from 'react'
 import { MoveLeft, Delete, Pencil, Trash } from 'lucide-react'
-import './RecipeView.css'
 import { formatTime } from '../utils/formatTime'
+import { getNoteParagraphs } from '../utils/noteFormatting'
+import NoteSegments from './NoteSegments'
+import './RecipeView.css'
 
 function IngredientSection({ section, checkedIngredients, onIngredientCheck }) {
     return (
@@ -102,6 +104,72 @@ function InstructionSection({ section, completedSteps, onStepClick }) {
                 />
             ))}
         </div>
+    )
+}
+
+function RecipeNotes({ notes }) {
+    if (!notes?.length) {
+        return null
+    }
+
+    return (
+        <section>
+            <h2>Notes</h2>
+
+            {notes.map((note, noteIndex) => {
+                const paragraphs = [[]]
+
+                note.content?.forEach((segment) => {
+                    if (segment.text === '\n\n') {
+                        paragraphs.push([])
+                    } else {
+                        paragraphs[paragraphs.length - 1].push(segment)
+                    }
+                })
+                return (
+                    <div key={noteIndex} className="recipe-view-note">
+                        <strong className="recipe-view-note-number">
+                            {note.number}.
+                        </strong>
+
+                        <div className="recipe-view-note-content">
+                            {paragraphs.map((paragraph, paragraphIndex) => {
+                                const match = paragraph[0]?.text?.match(/^([a-z][.)])\s*/i)
+
+                                const contentSegments = match
+                                    ? [
+                                        {
+                                            ...paragraph[0],
+                                            text: paragraph[0].text.slice(match[0].length)
+                                        },
+                                        ...paragraph.slice(1)
+                                    ]
+                                    : paragraph
+
+                                return (
+                                    <div
+                                        key={paragraphIndex}
+                                        className={`recipe-view-note-paragraph ${
+                                            match ? 'recipe-view-note-list-item' : ''
+                                        }`}
+                                    >
+                                        {match && (
+                                            <strong className="recipe-view-note-list-marker">
+                                                {match[1][0]}.
+                                            </strong>
+                                        )}
+
+                                        <div className="recipe-view-note-paragraph-content">
+                                            <NoteSegments segments={contentSegments} />
+                                        </div>
+                                    </div>
+                                )
+                            })}
+                        </div>
+                    </div>
+                )
+            })}
+        </section>
     )
 }
 
@@ -324,6 +392,8 @@ function RecipeView({ recipe, onBack, onEdit, onDelete }) {
                     />
                 ))}
             </section>
+
+            <RecipeNotes notes={recipe.notes} />
 
             {recipe.storageInstructions && (
                 <section>

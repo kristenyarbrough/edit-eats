@@ -290,3 +290,38 @@
     border-radius: 6px;
     transition: background-color 0.2s ease;
 }
+
+.recipe-view-note {
+    display: grid;
+    grid-template-columns: 1.5rem minmax(0, 1fr);
+    gap: 0.25rem;
+    margin-bottom: 1.25rem;
+}
+
+.recipe-view-note-number {
+    text-align: right;
+}
+
+.recipe-view-note-content {
+    min-width: 0;
+}
+
+.recipe-view-note-paragraph {
+    margin-bottom: 0.5rem;
+}
+
+.recipe-view-note-list-item {
+    display: grid;
+    grid-template-columns: 1.5rem minmax(0, 1fr);
+    gap: 0.25rem;
+    margin-left: 1rem;
+}
+
+.recipe-view-note-list-marker {
+    text-align: right;
+}
+
+.recipe-view-note-paragraph-content {
+    min-width: 0;
+    white-space: pre-wrap;
+}

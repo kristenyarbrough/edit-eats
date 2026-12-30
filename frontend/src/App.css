@@ -941,7 +941,7 @@
 .ingredient-actions .move-ingredient-button:disabled,
 .ingredient-section-actions .move-section-button:disabled {
     opacity: 0.3;
-    cursor: default;
+    cursor: not-allowed;
 }
 
 .step-actions .move-step-button:focus-visible,
@@ -1239,7 +1239,7 @@
 
 .textarea-wrapper:focus-within {
     border-color: var(--focus-color);
-    box-shadow: 0 0 0 2px rgba(181, 164, 106, 0.20);
+    box-shadow: 0 0 0 2px var(--border-color-shadow);
 }
 
 .recipe-review input:not(.recipe-name-input):focus,
@@ -1581,6 +1581,7 @@
     cursor: pointer;
 }
 
+.dialog-backdrop,
 .delete-dialog-backdrop {
     position: fixed;
     inset: 0;
@@ -1592,6 +1593,7 @@
     background: rgba(35, 39, 32, 0.55);
 }
 
+.dialog,
 .delete-dialog {
     width: 100%;
     max-width: 420px;
@@ -1603,12 +1605,7 @@
     box-shadow: 0 16px 48px rgba(0, 0, 0, 0.2);
 }
 
-@media (max-width: 480px) {
-    .delete-dialog {
-        padding: 1.25rem;
-    }
-}
-
+.dialog-heading,
 .delete-dialog-heading {
     display: flex;
     align-items: center;
@@ -1616,24 +1613,40 @@
     margin-bottom: 0.75rem;
 }
 
+.dialog-heading h2,
 .delete-dialog-heading h2 {
     margin: 0;
     font-size: 1.5rem;
     color: var(--color-text);
 }
 
+.dialog-icon,
 .delete-dialog-icon {
     display: flex;
     align-items: center;
     justify-content: center;
     width: 48px;
     height: 48px;
-    margin-bottom: 1rem;
     border-radius: 50%;
+}
+
+.dialog-icon {
+    flex-shrink: 0;
+    background: var(--color-surface-muted);
+    color: var(--color-sage);
+}
+
+.delete-dialog-icon {
+    margin-bottom: 1rem;
     background: var(--color-danger-bg);
     color: var(--color-danger);
 }
 
+.dialog-content {
+    margin-top: 0.75rem;
+}
+
+.dialog-actions,
 .delete-dialog-actions {
     display: flex;
     justify-content: flex-end;
@@ -1641,18 +1654,25 @@
     margin-top: 1.75rem;
 }
 
-@media (max-width: 480px) {
-    .delete-dialog-actions {
-        flex-wrap: wrap;
-    }
-}
-
+.dialog-actions button,
 .delete-dialog-actions button {
     padding: 0.7rem 1rem;
     border-radius: 8px;
     font: inherit;
     font-weight: 600;
     cursor: pointer;
+}
+
+@media (max-width: 480px) {
+    .dialog,
+    .delete-dialog {
+        padding: 1.25rem;
+    }
+
+    .dialog-actions,
+    .delete-dialog-actions {
+        flex-wrap: wrap;
+    }
 }
 
 .delete-dialog-cancel {
@@ -1685,4 +1705,133 @@
 .delete-dialog-confirm:hover {
     background: var(--color-danger-hover);
     border-color: var(--color-danger-hover);
+}
+
+.recipe-note-row {
+    display: flex;
+    align-self: center;
+    margin-top: 0;
+    gap: 0.5rem;
+    position: relative;
+    padding: 0.75rem;
+    margin-bottom: 0.75rem;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.recipe-note-row.dragging {
+    opacity: 0.5;
+}
+
+.recipe-note-row.drag-over {
+    border-top: 2px solid var(--focus-color);
+}
+
+.recipe-note-row > .drag-handle {
+    align-self: center;
+    margin-top: 0.1rem;
+}
+
+.recipe-note-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.recipe-note-content h3 {
+    margin: 0 0 0.5rem 0.75rem;
+}
+
+.note-editor-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 0.5rem;
+}
+
+.note-header h3 {
+    margin: 0;
+}
+
+.note-editor-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    flex-shrink: 0;
+    margin-left: auto;
+}
+
+.note-editor-actions .move-ingredient-button {
+    width: 0.7rem;
+    height: 1.75rem;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--color-sage);
+    cursor: pointer;
+}
+
+.note-editor-actions .move-ingredient-button:hover:not(:disabled) {
+    background: var(--color-surface-muted);
+}
+
+.note-editor-actions .move-ingredient-button:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.recipe-section > .add-item-button {
+    margin-bottom: 0.75rem;
+}
+
+.note-text-container {
+    min-height: 2.5rem;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+    cursor: text;
+}
+
+.note-text-container:focus-within {
+    border-color: var(--focus-color);
+    box-shadow: 0 0 0 2px var(--border-color-shadow);
+}
+
+.note-text-container .note-paragraph-editor {
+    min-height: 1.5rem;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.note-text-container .note-paragraph-editor:focus {
+    outline: none;
+    box-shadow: none;
+}
+
+.note-text-container .note-paragraph-editor + .note-paragraph-editor {
+    margin-top: 0.5rem;
+}
+
+.note-formatting-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-bottom: 0.35rem;
+}
+
+.note-formatting-toolbar button {
+    padding: 0.2rem 0.5rem;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+.note-formatting-toolbar button:hover {
+    background: var(--color-surface-muted);
 }

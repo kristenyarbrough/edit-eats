@@ -46,4 +46,6 @@ public class RecipeResponse {
 
     private List<RecipeInstructionSectionResponse> instructionSections;
 
+    private List<RecipeNoteResponse> notes;
+
 }
